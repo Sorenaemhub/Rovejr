@@ -42,9 +42,10 @@ dt{color:var(--mute)}dd{margin:0}
 .windmark{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid var(--none);box-shadow:0 1px 4px #0006;position:relative;font:700 12px system-ui;color:#111}
 .windmark.go{border-color:var(--go)}.windmark.edge{border-color:var(--edge)}.windmark.nogo{border-color:var(--nogo)}
 .windmark svg{position:absolute;inset:-9px;width:52px;height:52px;pointer-events:none}
-.wavemark{position:absolute;transform:translate(0,-50%);display:flex;align-items:center;gap:4px;width:max-content;background:#eaf3ff;border:2px solid #1f6feb;border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px #0006;font:700 12px system-ui;color:#0b1f33}
+.wavemark{position:absolute;transform:translate(0,-50%);display:flex;align-items:center;gap:4px;width:max-content;background:#eaf3ff;border:2px solid #1f6feb;border-radius:999px;padding:2px 5px;box-shadow:0 1px 4px #0006;font:700 12px system-ui;color:#0b1f33}
 .wavemark.approx{border-style:dashed}
-.wavemark .arrow{width:18px;height:18px}
+.waveicon{width:34px;height:22px;flex:none;fill:none;stroke:#1f6feb;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.legend .waveicon{width:25px;height:16px;vertical-align:-3px}
 .levelbox{background:#fff;color:#111;border-radius:8px;border-left:5px solid var(--none);padding:6px 10px;box-shadow:0 1px 5px #0006;font:12px/1.5 system-ui}
 .levelbox:has(.low){border-left-color:#dc2626}.levelbox:has(.high){border-left-color:#1f6feb}.levelbox:has(.normal){border-left-color:#16a34a}
 .levelbox .lv b{font-size:13px}.levelbox small{color:#5a6b78}

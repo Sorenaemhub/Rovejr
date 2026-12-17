@@ -172,10 +172,12 @@
     });
     renderMapLevel();
   }
+  /* Bølge med højdemål: højden regnes fra bølgedal til bølgetop. */
+  const WAVE_ICON = '<svg class="waveicon" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 18C7 18 8 4 13 4S19 18 24 18"/><path d="M30 4V18M27.5 6.5L30 4L32.5 6.5M27.5 15.5L30 18L32.5 15.5"/></svg>';
   function waveMark(k, w) {
     const txt = `${w.approx ? '~' : ''}${n2(w.value)} m`;
     const tip = `Bølger ${C.stretches[k].name.toLowerCase()}: ${txt}${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} (${w.src})`;
-    const html = `<div class="wavemark${w.approx ? ' approx' : ''}"><span aria-hidden="true">🌊</span>${txt}${w.dir != null ? arrowSvg(w.dir, '#1f6feb') : ''}</div>`;
+    const html = `<div class="wavemark${w.approx ? ' approx' : ''}">${WAVE_ICON}${txt}</div>`;
     return L.marker(C.stretches[k].waveMark, { icon: L.divIcon({ className: '', html, iconSize: [0, 0] }), alt: tip, keyboard: false })
       .bindTooltip(tip, { offset: [45, -14], direction: 'top' }).addTo(M.map);
   }

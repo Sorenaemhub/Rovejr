@@ -35,7 +35,7 @@ DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited 
 ## Strækninger og kort
 Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenStreetMap-kystlinjen og er skematiske. `samples` er de tre punkter pr. strækning, hvor vejret hentes. `wam` skal være en koordinat på vand i DMI's bølgemodel (ca. 1,1 × 1,8 km felter).
 
-Kortet viser også bølgehøjde og -retning pr. strækning (`waveMark` er mærkets placering på kortet) og en boks med vandstand samt næste høj- og lavvande efter det valgte tidspunkt. Høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
+Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra bølgedal til bølgetop; `waveMark` er mærkets placering på kortet) og en boks med vandstand samt næste høj- og lavvande efter det valgte tidspunkt. Høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
 
 ## Tests
     node tests/rules.test.js
