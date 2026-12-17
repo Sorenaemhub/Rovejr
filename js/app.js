@@ -88,7 +88,7 @@
       st.aarhus.assess && { status: st.aarhus.assess.status, headroom: st.aarhus.assess.headroom, wave: st.aarhus.wave && st.aarhus.wave.value },
       st.studstrup.assess && { status: st.studstrup.assess.status, headroom: st.studstrup.assess.headroom, wave: st.studstrup.wave && st.studstrup.wave.value });
     const best = cmp.best === 'a' ? 'aarhus' : cmp.best === 'b' ? 'studstrup' : null;
-    const when = i === S.nowIdx ? 'lige nu' : 'kl. ' + fHM.format(S.hours[i] * 1000);
+    const when = i === S.nowIdx ? 'lige nu' : clock(S.hours[i]);
     let reco;
     if (cmp.best === 'a' || cmp.best === 'b') reco = `Bedst ${when}: <b>${C.stretches[best].name.toLowerCase()}</b> – ${cmp.reason.toLowerCase()}.`;
     else if (cmp.best === 'equal') reco = `Begge strækninger ser ens ud ${when} – ${cmp.reason.toLowerCase()}.`;
@@ -104,6 +104,7 @@
       const names = ['Start', 'Midt', 'Slut'];
       return `<article class="card ${a.status}${k === best ? ' best' : ''}">
         <h3><span>${cfg.name}${k === best ? ' ★' : ''}</span><span class="badge ${a.status}">${icon} ${R.STATUS_TEXT[a.status]}</span></h3>
+        <div class="when"></div>
         <div class="big">${arrowSvg(degOf(k, i), COLORS[a.status])}${n1(a.speed)} <small>m/s fra ${a.dir} (${a.dirFull})</small></div>
         <p class="limit">Grænse ${a.limit} m/s ved vind ${a.offshore ? 'fra land' : 'fra havet'}${a.headroom >= 0 ? ` · ${n1(a.headroom)} m/s til grænsen` : ` · ${n1(-a.headroom)} m/s over grænsen`}</p>
         <dl>
@@ -122,6 +123,17 @@
       if (a && (!best || R.worse(best, a) === a)) { best = a; bd = H.wind_direction_10m[i]; }
     });
     return bd;
+  }
+
+  /* ---------- valgt tidspunkt ---------- */
+  const sameDay = (a, b) => fKey.format(a) === fKey.format(b);
+  /* "kl. 14.00", med dato foran når det ikke er i dag */
+  const clock = (epoch) => `${sameDay(epoch * 1000, Date.now()) ? '' : fDay.format(epoch * 1000) + ' '}kl. ${fHM.format(epoch * 1000)}`;
+  const whenText = () => (S.sel === S.nowIdx ? `Nu, ${clock(S.hours[S.sel])}` : `Valgt tid: ${fDay.format(S.hours[S.sel] * 1000)} kl. ${fHM.format(S.hours[S.sel] * 1000)}`);
+  function renderWhen() {
+    const other = S.sel !== S.nowIdx;
+    document.querySelectorAll('.when:not(#obsnote)').forEach((e) => { e.textContent = whenText(); e.classList.toggle('other', other); });
+    $('obsnote').hidden = !other;
   }
 
   /* ---------- tidsvælger ---------- */
@@ -206,9 +218,8 @@
     let html = lv ? `<div class="lv ${lv.key}"><b>${lv.label} ${sign(cm)}</b> <small>${src}</small></div>` : '<div class="lv">Vandstand ikke tilgængelig</div>';
     if (dk) {
       const next = R.nextTides(dk.t, dk.levelCm, epoch);
-      const when = (t) => `${fKey.format(t * 1000) === fKey.format(epoch * 1000) ? '' : fDay.format(t * 1000) + ' '}kl. ${fHM.format(t * 1000)}`;
       html += [['high', '▲ Højvande'], ['low', '▼ Lavvande']].filter(([k]) => next[k]).sort((a, b) => next[a[0]].t - next[b[0]].t)
-        .map(([k, label]) => `<div>${label} ${when(next[k].t)} <small>(${sign(next[k].cm)})</small></div>`).join('');
+        .map(([k, label]) => `<div>${label} ${clock(next[k].t)} <small>(${sign(next[k].cm)})</small></div>`).join('');
     }
     M.level.innerHTML = html;
   }
@@ -288,7 +299,7 @@
     if (nowT >= t0 && nowT <= t1) g += `<line x1="${x(nowT)}" x2="${x(nowT)}" y1="${pt}" y2="${H - pb}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>`;
     if (sel >= t0 && sel <= t1) g += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${pt}" y2="${H - pb}" stroke="#d97706" stroke-width="2"/>`;
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vandstand i cm: målt (grå) og prognose (blå)">${g}</svg>
-      <p class="hint"><span style="color:#64748b">━</span> målt, ${S.sea ? S.sea.station : ''} · <span style="color:#1f6feb">━</span> DMI-prognose (DKSS) · stiplet = nu · orange = valgt tid</p>`;
+      <p class="hint"><span style="color:#64748b">━</span> målt, ${S.sea ? S.sea.station : ''} · <span style="color:#1f6feb">━</span> DMI-prognose (DKSS) · stiplet = nu · orange = ${S.sel === S.nowIdx ? 'valgt tid' : `valgt tid (${clock(sel)})`}</p>`;
   }
 
   /* ---------- advarsler og målinger ---------- */
@@ -350,11 +361,11 @@
   /* ---------- samlet visning ---------- */
   function select(i) {
     S.sel = Math.max(0, Math.min(S.hours.length - 1, i)); S.selTouched = true;
-    renderControls(); renderSummary(); renderMap(); renderWater(); renderWarnings(); markHeatSel();
+    renderControls(); renderSummary(); renderMap(); renderWater(); renderWarnings(); markHeatSel(); renderWhen();
   }
   function renderAll() {
     if (!S.om) return;
-    renderControls(); renderSummary(); renderMap(); renderHeat(); renderWater(); renderWarnings(); renderObs(); renderStatus();
+    renderControls(); renderSummary(); renderMap(); renderHeat(); renderWater(); renderWarnings(); renderObs(); renderStatus(); renderWhen();
     $('updated').textContent = 'Opdateret ' + fHM.format(S.loadedAt);
   }
   function indexNow() {

@@ -41,26 +41,26 @@
   </section>
 
   <section class="mapwrap" aria-labelledby="h-map">
-    <h2 id="h-map">Kort</h2>
+    <h2 id="h-map">Kort <span class="when"></span></h2>
     <div id="map" role="img" aria-label="Kort over strækningerne fra Egå Marina mod Aarhus og mod Studstrup"></div>
     <p class="legend"><span class="dot go"></span> Rovejr <span class="dot edge"></span> Grænsetilfælde <span class="dot nogo"></span> Ikke rovejr (stiplet ring) · farven gælder vinden i hvert punkt, spidsen peger derhen, hvor vinden blæser, tal = m/s · <svg class="waveicon" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 18C7 18 8 4 13 4S19 18 24 18"/><path d="M30 4V18M27.5 6.5L30 4L32.5 6.5M27.5 15.5L30 18L32.5 15.5"/></svg> bølgehøjde fra bølgedal til bølgetop, enkelte bølger kan være op til dobbelt så høje (stiplet = groft tal fra åbent hav) · boksen viser vandstand samt næste høj- og lavvande efter valgt tid · ruterne er skematiske</p>
   </section>
 
   <section aria-labelledby="h-heat">
-    <h2 id="h-heat">Uge-overblik</h2>
+    <h2 id="h-heat">Uge-overblik <span class="when"></span></h2>
     <p class="hint">Tryk på en time for at se detaljer. Tallet i feltet er vinden (m/s) på den værste del af strækningen. Skraveret = mørkt.</p>
     <div id="heat" class="heat"></div>
   </section>
 
   <section aria-labelledby="h-water" class="two">
     <div>
-      <h2 id="h-water">Vandstand og vand</h2>
+      <h2 id="h-water">Vandstand og vand <span class="when"></span></h2>
       <div id="water" class="panel"></div>
     </div>
     <div>
-      <h2>Advarsler</h2>
+      <h2>Advarsler <span class="when"></span></h2>
       <div id="warnings" class="panel"></div>
-      <h2 class="mt">Målt nu (DMI)</h2>
+      <h2 class="mt">Målt nu (DMI) <span id="obsnote" class="when other" hidden>følger ikke valgt tid</span></h2>
       <div id="obs" class="panel"></div>
     </div>
   </section>

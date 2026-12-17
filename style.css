@@ -10,6 +10,11 @@ h1{margin:0;font-size:1.8rem}
 main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
 section{margin-top:18px}
 h2{font-size:1.05rem;margin:0 0 8px}
+.when{display:inline-block;font-size:.82rem;font-weight:500;color:var(--mute)}
+h2 .when{margin-left:6px}
+.when.other{background:#fef3c7;color:#78350f;border-radius:999px;padding:1px 9px;font-weight:600}
+.when:empty,.when[hidden]{display:none}
+.card .when{margin-bottom:4px}
 .mt{margin-top:16px}
 .hint,.fine,.legend{color:var(--mute);font-size:.85rem;margin:4px 0 8px}
 .error{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5;border-radius:10px;padding:12px;margin-top:12px}
