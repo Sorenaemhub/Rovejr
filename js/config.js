@@ -28,7 +28,7 @@
        waveMark = hvor bølgemærket tegnes på kortet (kun visning, lidt ude på vandet). */
     stretches: {
       aarhus: {
-        name: 'Mod Aarhus', short: 'Aarhus', color: '#1f6feb',
+        name: 'Mod Aarhus', short: 'Aarhus', labelRight: true, color: '#1f6feb',
         path: [[56.209, 10.296], [56.20417, 10.29078], [56.19722, 10.28476], [56.19236, 10.26444],
                [56.185, 10.24819], [56.17579, 10.2359], [56.16821, 10.22891]],
         samples: [[56.2015, 10.2885], [56.1887, 10.2563], [56.1682, 10.2289]],

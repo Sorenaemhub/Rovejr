@@ -133,7 +133,7 @@
   }
 
   /* ---------- kort ---------- */
-  const M = { map: null, lines: {}, marks: [], level: null, inited: false };
+  const M = { map: null, lines: {}, marks: [], level: null, wind: null, inited: false };
   function initMap() {
     if (M.inited) return; M.inited = true;
     if (!window.L) { $('map').innerHTML = '<p style="padding:12px">Kortet kunne ikke hentes (Leaflet).</p>'; return; }
@@ -142,35 +142,50 @@
     const all = [[C.marina.lat, C.marina.lon]];
     KEYS.forEach((k) => {
       const cfg = C.stretches[k];
-      M.lines[k] = L.polyline(cfg.path, { color: COLORS.none, weight: 8, opacity: .9, lineCap: 'round' }).addTo(M.map);
-      L.polyline(cfg.path, { color: '#fff', weight: 2, opacity: .8, dashArray: '2 8' }).addTo(M.map);
+      /* Neutral rute: farven grøn/gul/rød sidder på vindmærkerne, så de kan ses mod ruten. */
+      L.polyline(cfg.path, { color: '#fff', weight: 8, opacity: .75, interactive: false }).addTo(M.map);
+      M.lines[k] = L.polyline(cfg.path, { color: '#334155', weight: 4, dashArray: '7 6', lineCap: 'butt' }).addTo(M.map);
       const end = cfg.path[cfg.path.length - 1];
-      L.marker(end, { icon: L.divIcon({ className: 'endlabel', html: cfg.short, iconAnchor: [-24, 10] }), interactive: false }).addTo(M.map);
+      L.marker(end, { icon: L.divIcon({ className: '', html: `<div class="endlabel${cfg.labelRight ? ' right' : ''}">${cfg.short}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(M.map);
       all.push(...cfg.path);
     });
     L.circleMarker([C.marina.lat, C.marina.lon], { radius: 8, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1 })
       .bindTooltip(C.marina.name, { permanent: true, direction: 'left', offset: [-8, 0] }).addTo(M.map);
+    const wind = L.control({ position: 'topright' });
+    wind.onAdd = () => (M.wind = L.DomUtil.create('div', 'windbox'));
+    wind.addTo(M.map);
     const ctl = L.control({ position: 'bottomright' });
     ctl.onAdd = () => (M.level = L.DomUtil.create('div', 'levelbox'));
     ctl.addTo(M.map);
-    M.map.fitBounds(all, { padding: [30, 30] });
+    M.map.fitBounds(all, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85] }); // plads til vandstandsboksen
   }
   function renderMap() {
     initMap(); if (!M.map) return;
     M.marks.forEach((m) => m.remove()); M.marks = [];
+    const dirs = new Set();
     KEYS.forEach((k) => {
       const s = stretchAt(k, S.sel);
-      M.lines[k].setStyle({ color: COLORS[s.assess ? s.assess.status : 'none'] });
       M.lines[k].bindTooltip(`${C.stretches[k].name}: ${s.assess ? R.STATUS_TEXT[s.assess.status] : 'ingen data'}`, { sticky: true });
       C.stretches[k].samples.forEach((p, n) => {
         const a = s.pts[n]; if (!a) return;
         const H = S.om[PT[k][n]].hourly, deg = H.wind_direction_10m[S.sel];
-        const html = `<div class="windmark ${a.status}"><svg viewBox="-26 -26 52 52" aria-hidden="true"><g transform="rotate(${(deg + 180) % 360})"><path d="M0,-25 L6,-17 L-6,-17 Z" fill="#111"/></g></svg>${n1(a.speed)}</div>`;
-        M.marks.push(L.marker(p, { icon: L.divIcon({ className: '', html, iconSize: [34, 34], iconAnchor: [17, 17] }), interactive: false }).addTo(M.map));
+        dirs.add(a.dirFull);
+        M.marks.push(...windMark(p, a, deg));
       });
       if (s.wave) M.marks.push(waveMark(k, s.wave));
     });
+    M.wind.textContent = dirs.size ? 'Vind fra ' + [...dirs].join(' og ') : 'Ingen vinddata';
     renderMapLevel();
+  }
+  /* Spids og ring er to mærker, så en spids aldrig dækker tallet i nabomærket. */
+  function windMark(p, a, deg) {
+    const c = COLORS[a.status];
+    const mk = (cls, body, z) => L.marker(p, { icon: L.divIcon({ className: cls, iconSize: [72, 72], iconAnchor: [36, 36],
+      html: `<svg viewBox="-40 -40 80 80" aria-hidden="true">${body}</svg>` }), interactive: false, keyboard: false, zIndexOffset: z }).addTo(M.map);
+    return [
+      mk('windtip', `<path d="M0,-37L-17,-11L17,-11Z" transform="rotate(${(deg + 180) % 360})" fill="${c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`, 0),
+      mk('windring', `<circle r="21" fill="#fff"/><circle r="17.8" fill="#fff" stroke="${c}" stroke-width="4.5"${a.status === 'nogo' ? ' stroke-dasharray="7 4.2"' : ''}/><text y="4.8" text-anchor="middle">${n1(a.speed)}</text>`, 2000)
+    ];
   }
   /* Bølge med højdemål: højden regnes fra bølgedal til bølgetop. */
   const WAVE_ICON = '<svg class="waveicon" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 18C7 18 8 4 13 4S19 18 24 18"/><path d="M30 4V18M27.5 6.5L30 4L32.5 6.5M27.5 15.5L30 18L32.5 15.5"/></svg>';
