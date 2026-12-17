@@ -13,9 +13,10 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Vind **fra havet** (NØ, Ø, SØ, S, SV): rovejr op til **5 m/s**.
 - Vind **fra land** (V, NV, N): rovejr op til **7 m/s**.
 - Op til 1 m/s over grænsen vises som gult "grænsetilfælde". Ret `edgeMargin` til 0, hvis grænsen skal være skarp.
-- Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) vises som advarsler, men ændrer ikke grøn/gul/rød.
+- Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne (mørke i uge-overblikket).
 - Hver strækning vurderes i 3 punkter; den værste del afgør farven.
 - "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
+- Vandtemperatur, vandstand (prognose og målt nu) og næste høj- eller lavvande står i boksene for strækningerne.
 - Vandstand: ≤ −10 cm vises som "lavt vand" (hold længere fra kysten), ≥ +10 cm som "højt vand". Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
 
 ## Datakilder

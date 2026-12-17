@@ -80,6 +80,25 @@
     return { key, assess: worst, pts, weather, wave: waveAt(key, S.hours[i]), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
   }
 
+  /* ---------- vandstand ---------- */
+  const cmText = (v) => `${v > 0 ? '+' : ''}${n0(v)} cm`;
+  /* Kommende høj- og lavvande efter epoch, det førstkommende først */
+  function tidesAfter(epoch) {
+    const dk = S.edr && S.edr.dkss; if (!dk) return [];
+    const next = R.nextTides(dk.t, dk.levelCm, epoch);
+    return [['high', 'højvande', '▲'], ['low', 'lavvande', '▼']].filter(([k]) => next[k])
+      .map(([k, name, icon]) => ({ name, icon, t: next[k].t, cm: next[k].cm })).sort((a, b) => a.t - b.t);
+  }
+  /* Vandrækker i strækningsboksene. Data gælder hele området og er derfor ens for begge strækninger. */
+  function waterRows(epoch) {
+    const w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level), none = 'ikke tilgængelig';
+    const obs = S.sea && S.sea.latest, tide = tidesAfter(epoch)[0];
+    return `<dt>Vandtemperatur</dt><dd>${w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : none}</dd>
+          <dt>Vandstand, prognose</dt><dd>${lv ? `${cmText(w.levelCm)} – ${lv.label.toLowerCase()}` : none}</dd>
+          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : none}</dd>
+          <dt>Næste ${tide ? tide.name : 'høj-/lavvande'}</dt><dd>${tide ? `${tide.icon} ${clock(tide.t)}, ${cmText(tide.cm)}` : none}</dd>`;
+  }
+
   /* ---------- opsummering ---------- */
   function renderSummary() {
     const i = S.sel, st = {};
@@ -111,6 +130,7 @@
           <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
           <dt>Bølger</dt><dd>${waveTxt}</dd>
           <dt>Vejr</dt><dd>${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}</dd>
+          ${waterRows(S.hours[i])}
         </dl>
         <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
       </article>`;
@@ -210,17 +230,12 @@
   }
   /* Vandstand gælder hele området og vises derfor som én boks i kortets hjørne. */
   function renderMapLevel() {
-    const epoch = S.hours[S.sel], obs = S.sea && S.sea.latest, dk = S.edr && S.edr.dkss;
+    const epoch = S.hours[S.sel], obs = S.sea && S.sea.latest;
     let cm = waterAt(epoch).levelCm, src = 'prognose';
     if (cm == null && S.sel === S.nowIdx && obs && Math.abs(Date.now() / 1000 - obs.t) < 3 * 3600) { cm = Math.round(obs.cm); src = `målt ${fHM.format(obs.t * 1000)}`; }
-    const sign = (v) => `${v > 0 ? '+' : ''}${v} cm`;
     const lv = R.levelClass(cm, C.level);
-    let html = lv ? `<div class="lv ${lv.key}"><b>${lv.label} ${sign(cm)}</b> <small>${src}</small></div>` : '<div class="lv">Vandstand ikke tilgængelig</div>';
-    if (dk) {
-      const next = R.nextTides(dk.t, dk.levelCm, epoch);
-      html += [['high', '▲ Højvande'], ['low', '▼ Lavvande']].filter(([k]) => next[k]).sort((a, b) => next[a[0]].t - next[b[0]].t)
-        .map(([k, label]) => `<div>${label} ${clock(next[k].t)} <small>(${sign(next[k].cm)})</small></div>`).join('');
-    }
+    let html = lv ? `<div class="lv ${lv.key}"><b>${lv.label} ${cmText(cm)}</b> <small>${src}</small></div>` : '<div class="lv">Vandstand ikke tilgængelig</div>';
+    html += tidesAfter(epoch).map((x) => `<div>${x.icon} ${x.name[0].toUpperCase() + x.name.slice(1)} ${clock(x.t)} <small>(${cmText(x.cm)})</small></div>`).join('');
     M.level.innerHTML = html;
   }
 
@@ -261,65 +276,7 @@
     document.querySelectorAll('#heat .cell').forEach((c) => c.classList.toggle('sel', +c.dataset.i === S.sel));
   }
 
-  /* ---------- vand ---------- */
-  function renderWater() {
-    const epoch = S.hours[S.sel], w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level);
-    const obs = S.sea && S.sea.latest;
-    const lvObs = obs && R.levelClass(obs.cm, C.level);
-    const rows = [];
-    rows.push(`<dt>Prognose (valgt tid)</dt><dd>${w.levelCm != null ? `<b>${w.levelCm > 0 ? '+' : ''}${w.levelCm} cm</b> – ${lv.label}` : 'ikke tilgængelig'}</dd>`);
-    if (obs) rows.push(`<dt>Målt nu, ${S.sea.station}</dt><dd><b>${obs.cm > 0 ? '+' : ''}${n0(obs.cm)} cm</b> – ${lvObs.label} <small>(${fHM.format(obs.t * 1000)})</small></dd>`);
-    rows.push(`<dt>Vandtemperatur</dt><dd>${w.tempC != null ? `<b>${n1(w.tempC)} °C</b>${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : 'ikke tilgængelig'}</dd>`);
-    const hint = lv ? lv.hint : (lvObs ? lvObs.hint : '');
-    $('water').innerHTML = `<dl>${rows.join('')}</dl><p class="hint">${hint} Vandstand er i cm over middelvande. Tidevandet er lille her – høj/lav vandstand skyldes mest vind og lufttryk.</p>${levelChart()}`;
-  }
-  function levelChart() {
-    const obs = S.sea ? S.sea.series : [], dk = S.edr && S.edr.dkss ? S.edr.dkss : null;
-    if (!obs.length && !dk) return '';
-    const dkPts = dk ? dk.t.map((t, i) => ({ t, cm: dk.levelCm[i] })).filter((p) => p.cm != null) : [];
-    const all = obs.concat(dkPts);
-    const t0 = Math.min(...all.map((p) => p.t)), t1 = Math.max(...all.map((p) => p.t));
-    const ys = all.map((p) => p.cm), lo = Math.min(-30, Math.floor(Math.min(...ys) / 10) * 10), hi = Math.max(30, Math.ceil(Math.max(...ys) / 10) * 10);
-    const W = 640, H = 170, pl = 34, pr = 8, pt = 8, pb = 22;
-    const x = (t) => pl + (t - t0) / (t1 - t0 || 1) * (W - pl - pr), y = (v) => pt + (hi - v) / (hi - lo) * (H - pt - pb);
-    const path = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.cm).toFixed(1)).join('');
-    const sel = S.hours[S.sel];
-    let g = `<rect x="${pl}" y="${y(C.level.lowCm)}" width="${W - pl - pr}" height="${y(lo) - y(C.level.lowCm)}" fill="#dc2626" opacity=".08"/>` +
-      `<rect x="${pl}" y="${y(hi)}" width="${W - pl - pr}" height="${y(C.level.highCm) - y(hi)}" fill="#1f6feb" opacity=".08"/>` +
-      `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".3"/>`;
-    [lo, 0, hi].forEach((v) => (g += `<text x="${pl - 4}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${v}</text>`));
-    const seen = new Set();
-    for (let t = Math.ceil(t0 / 86400) * 86400; t <= t1; t += 86400) { /* UTC-midnat som skel; vis lokal dato */
-      const lab = fDay.format(t * 1000).replace('.', ''); if (seen.has(lab)) continue; seen.add(lab);
-      g += `<text x="${x(t)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">${lab}</text>`;
-    }
-    if (obs.length) g += `<path d="${path(obs)}" fill="none" stroke="#64748b" stroke-width="2"/>`;
-    if (dkPts.length) g += `<path d="${path(dkPts)}" fill="none" stroke="#1f6feb" stroke-width="2"/>`;
-    const nowT = Date.now() / 1000;
-    if (nowT >= t0 && nowT <= t1) g += `<line x1="${x(nowT)}" x2="${x(nowT)}" y1="${pt}" y2="${H - pb}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>`;
-    if (sel >= t0 && sel <= t1) g += `<line x1="${x(sel)}" x2="${x(sel)}" y1="${pt}" y2="${H - pb}" stroke="#d97706" stroke-width="2"/>`;
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vandstand i cm: målt (grå) og prognose (blå)">${g}</svg>
-      <p class="hint"><span style="color:#64748b">━</span> målt, ${S.sea ? S.sea.station : ''} · <span style="color:#1f6feb">━</span> DMI-prognose (DKSS) · stiplet = nu · orange = ${S.sel === S.nowIdx ? 'valgt tid' : `valgt tid (${clock(sel)})`}</p>`;
-  }
-
-  /* ---------- advarsler og målinger ---------- */
-  function renderWarnings() {
-    const i = S.sel, w = [];
-    const st = {}; KEYS.forEach((k) => (st[k] = stretchAt(k, i)));
-    const any = (f) => KEYS.some((k) => f(st[k]));
-    if (any((s) => s.weather.key === 'fog')) w.push(['bad', '🌫️ Tåge eller dårlig sigtbarhed – hold øje med andre både']);
-    if (any((s) => s.weather.key === 'frost')) w.push(['', '🥶 Rimfrost – glatte bådebroer og dæk']);
-    if (any((s) => s.weather.key === 'thunder')) w.push(['bad', '⛈️ Torden – bliv i land']);
-    if (any((s) => s.weather.key === 'snow')) w.push(['', '🌨️ Snefald – dårligt udsyn']);
-    if (any((s) => !s.isDay)) w.push(['', '🌙 Mørkt – kræver lys og reflekser']);
-    KEYS.forEach((k) => { const a = st[k].assess; if (a && a.gustWarn) w.push(['', `💨 ${C.stretches[k].short}: vindstød op til ${n1(a.gust)} m/s`]); });
-    const wt = waterAt(S.hours[i]);
-    if (wt.tempC != null && wt.tempC < C.rules.coldWaterC) w.push(['bad', `🧊 Vandtemperatur ${n1(wt.tempC)} °C – koldt vand, tag redningsveste på`]);
-    const lv = R.levelClass(wt.levelCm, C.level);
-    if (lv && lv.key === 'low') w.push(['', '⬇️ Lavt vand – hold længere fra kysten']);
-    if (S.edrInfo && S.edrInfo.source === 'none') w.push(['', 'ℹ️ Bølger fra DMI mangler – viser grove tal fra Open-Meteo']);
-    $('warnings').innerHTML = w.length ? `<ul class="chips">${w.map(([c, t]) => `<li class="chip ${c}">${t}</li>`).join('')}</ul>` : '<span class="chip ok">Ingen særlige advarsler</span>';
-  }
+  /* ---------- målinger ---------- */
   function renderObs() {
     const o = S.windObs;
     if (!o) { $('obs').textContent = 'Måling ikke tilgængelig lige nu.'; return; }
@@ -338,7 +295,7 @@
     const r = C.rules, on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
     $('rules').innerHTML = `<p class="rule">✓ <b>Vind fra havet</b> (${on.join(', ')}): rovejr op til <b>${r.onshoreMax} m/s</b>.<br>
       ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
-      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Vindstød, tåge, mørke og koldt vand vises som advarsler.<br>
+      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge, mørke og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne og uge-overblikket.<br>
       Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>`;
   }
 
@@ -361,11 +318,11 @@
   /* ---------- samlet visning ---------- */
   function select(i) {
     S.sel = Math.max(0, Math.min(S.hours.length - 1, i)); S.selTouched = true;
-    renderControls(); renderSummary(); renderMap(); renderWater(); renderWarnings(); markHeatSel(); renderWhen();
+    renderControls(); renderSummary(); renderMap(); markHeatSel(); renderWhen();
   }
   function renderAll() {
     if (!S.om) return;
-    renderControls(); renderSummary(); renderMap(); renderHeat(); renderWater(); renderWarnings(); renderObs(); renderStatus(); renderWhen();
+    renderControls(); renderSummary(); renderMap(); renderHeat(); renderObs(); renderStatus(); renderWhen();
     $('updated').textContent = 'Opdateret ' + fHM.format(S.loadedAt);
   }
   function indexNow() {
