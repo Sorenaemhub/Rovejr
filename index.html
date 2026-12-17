@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egå Rovejr</title>
+<meta name="description" content="Rovejr ved Egå Marina: vind, bølger, vandstand og vejr til roere – mod Aarhus og mod Studstrup, en uge frem.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p style="padding:16px">Egå Rovejr kræver JavaScript for at hente vejrdata.</p></noscript>
+<header class="top">
+  <div>
+    <h1>Egå Rovejr</h1>
+    <p class="sub">Aktuelt rovejr og prognose en uge frem – fra Egå Marina mod Aarhus og mod Studstrup</p>
+  </div>
+  <div class="updated" id="updated" aria-live="polite">Henter data …</div>
+</header>
+
+<main>
+  <div id="error" class="error" hidden></div>
+
+  <section aria-labelledby="h-time">
+    <h2 id="h-time" class="sr">Vælg tidspunkt</h2>
+    <div class="timebar">
+      <button id="prev" type="button" aria-label="En time tilbage">◀</button>
+      <div class="timemid">
+        <div id="timelabel" class="timelabel">–</div>
+        <input id="slider" type="range" min="0" max="0" value="0" aria-label="Tidspunkt i prognosen">
+      </div>
+      <button id="next" type="button" aria-label="En time frem">▶</button>
+      <button id="now" type="button" class="nowbtn">Nu</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sum">
+    <h2 id="h-sum" class="sr">Rovejr pr. strækning</h2>
+    <div id="reco" class="reco" aria-live="polite"></div>
+    <div id="summary" class="cards"></div>
+  </section>
+
+  <section class="mapwrap" aria-labelledby="h-map">
+    <h2 id="h-map">Kort</h2>
+    <div id="map" role="img" aria-label="Kort over strækningerne fra Egå Marina mod Aarhus og mod Studstrup"></div>
+    <p class="legend"><span class="dot go"></span> Rovejr <span class="dot edge"></span> Grænsetilfælde <span class="dot nogo"></span> Ikke rovejr · pile viser hvor vinden blæser hen, tal = m/s · 🌊 bølgehøjde, pil viser hvor bølgerne løber hen (stiplet = groft tal fra åbent hav) · boksen viser vandstand samt næste høj- og lavvande efter valgt tid · ruterne er skematiske</p>
+  </section>
+
+  <section aria-labelledby="h-heat">
+    <h2 id="h-heat">Uge-overblik</h2>
+    <p class="hint">Tryk på en time for at se detaljer. Tallet i feltet er vinden (m/s) på den værste del af strækningen. Skraveret = mørkt.</p>
+    <div id="heat" class="heat"></div>
+  </section>
+
+  <section aria-labelledby="h-water" class="two">
+    <div>
+      <h2 id="h-water">Vandstand og vand</h2>
+      <div id="water" class="panel"></div>
+    </div>
+    <div>
+      <h2>Advarsler</h2>
+      <div id="warnings" class="panel"></div>
+      <h2 class="mt">Målt nu (DMI)</h2>
+      <div id="obs" class="panel"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-info">
+    <h2 id="h-info">Regler og datakilder</h2>
+    <div id="rules" class="panel"></div>
+    <ul id="status" class="status"></ul>
+    <p class="fine">Prognoser er modelberegninger og afløser ikke styrmandens vurdering på vandet. Data: DMI (HARMONIE, WAM, DKSS, målinger – CC BY 4.0) og Open-Meteo. Kort: © OpenStreetMap.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/dmi-edr.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

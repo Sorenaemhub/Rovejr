@@ -1,0 +1,46 @@
+# Egå Rovejr
+
+Webside der viser aktuelt rovejr og en uges prognose fra Egå Marina – mod Aarhus og mod Studstrup – på kort, i et uge-overblik og med vandstand, bølger og vejrtype. Ren statisk side (HTML + JavaScript), ingen server eller API-nøgler.
+
+## Kør den
+Åbn mappen med en vilkårlig statisk webserver, fx
+
+    python3 -m http.server 8000      # og åbn http://localhost:8000
+
+Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindelig webhost – bare upload alle filer.
+
+## Rovejrsreglerne (i `js/config.js`)
+- Vind **fra havet** (NØ, Ø, SØ, S, SV): rovejr op til **5 m/s**.
+- Vind **fra land** (V, NV, N): rovejr op til **7 m/s**.
+- Op til 1 m/s over grænsen vises som gult "grænsetilfælde". Ret `edgeMargin` til 0, hvis grænsen skal være skarp.
+- Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) vises som advarsler, men ændrer ikke grøn/gul/rød.
+- Hver strækning vurderes i 3 punkter; den værste del afgør farven.
+- "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
+- Vandstand: ≤ −10 cm vises som "lavt vand" (hold længere fra kysten), ≥ +10 cm som "højt vand". Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
+
+## Datakilder
+| Hvad | Kilde |
+|---|---|
+| Vind, vindstød, vejrtype, temperatur, sigt (7 dage) | Open-Meteo, model `dmi_seamless` (DMI HARMONIE 2 km de første ca. 2,5 døgn, derefter ECMWF) |
+| Bølger | DMI WAM `wam_dw` (EDR-API) – rækker ca. 5-6 døgn. Derefter grov bølgehøjde fra Open-Meteo Marine (åbent hav, overvurderer typisk ved kysten) |
+| Vandstand og vandtemperatur (prognose) | DMI DKSS `dkss_idw` (EDR-API) |
+| Målt vandstand | DMI oceanObs, station 22331 Århus Havn |
+| Målt vind | DMI metObs, station 06073 Sletterhage Fyr (ca. 35 km fra Egå – kun pejlemærke) |
+
+DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited og svarer ofte 429. Siden prøver derfor igen, og den kan i stedet læse et færdigt snapshot, `data/dmi-edr.json`.
+
+### Hold DMI-prognoserne friske (anbefalet)
+`.github/workflows/update-dmi.yml` kører `scripts/fetch-dmi-edr.js` hvert 3. time og committer `data/dmi-edr.json`. Læg projektet i et GitHub-repo og slå Pages til, så får besøgende bølger og vandstand med det samme. Uden snapshot henter hver besøgende selv, og det kan tage 30-60 sekunder (resultatet caches 3 timer i browseren).
+
+## Strækninger og kort
+Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenStreetMap-kystlinjen og er skematiske. `samples` er de tre punkter pr. strækning, hvor vejret hentes. `wam` skal være en koordinat på vand i DMI's bølgemodel (ca. 1,1 × 1,8 km felter).
+
+Kortet viser også bølgehøjde og -retning pr. strækning (`waveMark` er mærkets placering på kortet) og en boks med vandstand samt næste høj- og lavvande efter det valgte tidspunkt. Høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
+
+## Tests
+    node tests/rules.test.js
+    node tests/edr.test.js
+
+## Licens og kreditering
+DMI's data: CC BY 4.0 (kreditér DMI). Open-Meteo er gratis til ikke-kommerciel brug. Kort: © OpenStreetMap-bidragsydere – ved stor trafik bør du bruge en egen kortudbyder i stedet for `tile.openstreetmap.org`.
+Prognoser er modelberegninger og afløser ikke styrmandens vurdering på vandet.
