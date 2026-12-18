@@ -303,10 +303,15 @@
   function setStatus(k, state, text) { S.status[k] = { state, text }; renderStatus(); }
   function renderStatus() {
     const order = [['om', 'Vind og vejr (Open-Meteo / DMI HARMONIE)'], ['marine', 'Havmodel (Open-Meteo)'], ['wind', 'Vindmåling (DMI)'], ['sea', 'Vandstandsmåling (DMI)'], ['edr', 'Bølger og vandstand (DMI WAM/DKSS)']];
-    $('status').innerHTML = order.map(([k, label]) => {
+    $('status').replaceChildren(...order.map(([k, label]) => {
       const s = S.status[k] || { state: 'busy', text: 'henter …' };
-      return `<li class="${s.state}"><i></i><span><b>${label}:</b> ${s.text}</span></li>`;
-    }).join('');
+      const li = document.createElement('li'), span = document.createElement('span'), b = document.createElement('b');
+      li.className = s.state;
+      b.textContent = label + ':';
+      span.append(b, ' ' + s.text);
+      li.append(document.createElement('i'), span);
+      return li;
+    }));
   }
   function edrStatus() {
     const e = S.edrInfo; if (!e) return;
