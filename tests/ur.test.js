@@ -6,7 +6,9 @@ const now = Date.UTC(2026, 11, 22, 10, 17), t0 = Date.UTC(2026, 11, 22, 0) / 100
 const time = Array.from({ length: 72 }, (_, i) => t0 + i * 3600), all = (v) => time.map(() => v);
 const om = () => Array.from({ length: 6 }, () => ({ hourly: { time, wind_speed_10m: all(3), wind_direction_10m: all(90), wind_gusts_10m: all(5),
   weather_code: all(0), cloud_cover: all(0), visibility: all(24000), temperature_2m: all(6), relative_humidity_2m: all(70), precipitation: all(0), is_day: all(1) } }));
-const edr = { wam: { aarhus: { t: time, hs: all(0.2) }, studstrup: { t: time, hs: all(0.35) } } };
+// Vandstand: højvande +30 kl. 14, lavvande -30 kl. 20 (dansk tid), derefter stigende
+const tide = time.map((_, i) => Math.round(30 * Math.cos((i - 13) * Math.PI / 6)));
+const edr = { generated: new Date(now).toISOString(), dkss: { t: time, levelCm: tide }, wam: { aarhus: { t: time, hs: all(0.2) }, studstrup: { t: time, hs: all(0.35) } } };
 const I = 10, KEY = '2026-12-22-11';                                                 // timen kl. 11 dansk tid
 const text = (change, e = edr) => { const o = om(); if (change) change(o); return U.build(o, e, cfg, now)[KEY]; };
 const wind = (o, points, v, dir, gust) => points.forEach((p) => { const h = o[p].hourly; ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'].forEach((k) => (h[k] = h[k].slice()));
@@ -17,8 +19,20 @@ const keys = Object.keys(U.build(om(), edr, cfg, now)).slice(1);
 assert.deepStrictEqual([keys[0], keys[7], keys.length], ['2026-12-22-11', '2026-12-22-18', 8]);
 assert.strictEqual(U.hourKey(Date.UTC(2026, 6, 1, 22) / 1000, cfg.timezone), '2026-07-02-00');   // sommertid og midnat
 
-assert.strictEqual(text(), '★ Aarhus\n🟢 Aarhus\n3,0 m/s Ø (5,0)\n🟢 Studstrup\n3,0 m/s Ø (5,0)\nHentet 11.17\nSol, 6 °C');
+assert.strictEqual(text(), '★ Aarhus\n🟢 Aarhus\n3,0 m/s Ø (5,0)\n🟢 Studstrup\n3,0 m/s Ø (5,0)\nVand 0 ↑ 14.00\nHentet 11.17\nSol, 6 °C');
 assert.ok(text(null, null).startsWith('Næsten ens forhold\n'));                       // uden bølgedata
+
+assert.ok(text(null, null).includes('\nVand: mangler\n'));
+const at = (h, e = edr) => U.build(om(), e, cfg, now)['2026-12-22-' + h];
+assert.ok(at(14).includes('\nVand +30 ↓ 20.00\n'));                                    // vender ved højvande
+assert.ok(at(18).includes('\n⚠️ Vand -15 ↓ 20.00\n'));                                 // lavt vand advarer
+assert.ok(text(null, { ...edr, dkss: { t: time, levelCm: all(5) } }).includes('\nVand +5 cm\n'));     // ingen vending i sigte
+assert.ok(text(null, { ...edr, dkss: { t: time, levelCm: all(null) } }).includes('\nVand: mangler\n'));
+// Over 7 timer gammel DMI-prognose: hverken vandstand eller bølger bruges
+const old = (h) => ({ ...edr, generated: new Date(now - h * 3600e3).toISOString() });
+assert.ok(text(null, old(6.9)).startsWith('★ Aarhus') && text(null, old(6.9)).includes('Vand 0'));
+assert.ok(text(null, old(7)).startsWith('Næsten ens') && text(null, old(7)).includes('Vand: mangler'));
+assert.ok(at(13, old(6)).includes('Vand: mangler'));                                   // for gammel, når timen kommer
 
 // Gul, rød og kraftige vindstød
 let s = text((o) => { wind(o, [0, 1, 2], 5.5, 90, 7.5); wind(o, [3, 4, 5], 6.5, 90, 8.5); });
