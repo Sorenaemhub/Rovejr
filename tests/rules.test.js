@@ -137,4 +137,16 @@ assert.strictEqual(R.rainAt([pt([0, 5], [0, 0]), pt([0, 40], [0, 0])], 0, cfg.ra
 assert.strictEqual(R.rainAt([pt([0, 5], [0, 0]), pt([0, null], [0, 0])], 0, cfg.rain), null);
 assert.strictEqual(R.rainAt([{ hourly: {} }], 0, cfg.rain), null);
 
+// En strækning: den værste vind i punkterne. Mangler vinden i ét punkt, vurderes den ikke.
+const wp = (speed, deg = 90) => ({ hourly: { wind_speed_10m: [speed], wind_gusts_10m: [speed], wind_direction_10m: [deg] } });
+const stretch = (...p) => R.assessStretch(p, 0, rules);
+assert.strictEqual(stretch(wp(3), wp(3), wp(null)).assess, null);
+assert.deepStrictEqual(stretch(wp(3), wp(3), wp(null)).pts.map(Boolean), [true, true, false]);   // kortet viser de kendte
+assert.strictEqual(stretch(wp(9), wp(3), wp(null)).assess, null);
+assert.strictEqual(stretch(wp(3), wp(3), wp(3, null)).assess, null);                              // retningen mangler
+assert.strictEqual(stretch().assess, null);
+assert.strictEqual(stretch(wp(3), wp(6, 100), wp(4)).assess.status, 'edge');
+assert.strictEqual(stretch(wp(3), wp(6, 100), wp(4)).deg, 100);
+assert.strictEqual(stretch(wp(3), wp(3), wp(null)).deg, null);
+
 console.log('rules.test.js: alle tests ok');

@@ -24,6 +24,9 @@
        vandstand styres mest af vind og lufttryk. */
     level: { lowCm: -10, highCm: 10 },
 
+    /* Alder på bølger og vandstand fra DMI: hentes igen efter refreshHours. Fra maxHours er de forældede. */
+    edrAge: { refreshHours: 3, maxHours: 7 },
+
     /* De to strækninger. path = tegnet rute ca. 250 m fra kysten (fra OSM-kystlinjen).
        samples = punkter hvor vejret hentes. wam = koordinat i DMI's bølgemodel (skal være vand).
        waveMark = hvor bølgemærket tegnes på kortet (kun visning, lidt ude på vandet). */

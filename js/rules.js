@@ -31,6 +31,14 @@
     return RANK[b.status] > RANK[a.status] || (RANK[b.status] === RANK[a.status] && b.speed > a.speed) ? b : a;
   }
 
+  /* Værste vind i alle strækningens punkter i time i. Mangler vinden i ét punkt, er assess null, så strækningen aldrig bliver grøn.
+     pts = hvert punkt for sig, deg = vindretningen i det værste punkt. */
+  function assessStretch(points, i, cfg) {
+    const pts = points.map(({ hourly: h }) => assessWind(h.wind_speed_10m[i], h.wind_gusts_10m[i], h.wind_direction_10m[i], cfg));
+    const assess = pts.length && pts.every(Boolean) ? pts.reduce((a, b) => worse(a, b)) : null;
+    return { assess, pts, deg: assess ? points[pts.indexOf(assess)].hourly.wind_direction_10m[i] : null };
+  }
+
   /* Hvilken strækning er bedst? a/b = {status, headroom, wave}. */
   function compareStretches(a, b) {
     if (!a || !b) return { best: 'none', reason: 'Mangler data' };
@@ -132,7 +140,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, isLight, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, assessStretch, compareStretches, classifyWeather, weatherAt, isLight, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

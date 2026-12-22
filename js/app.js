@@ -7,7 +7,7 @@
   const COLORS = { go: '#16a34a', edge: '#d97706', nogo: '#dc2626', none: '#94a3b8' };
 
   const S = { om: null, hours: [], meta: [], marine: null, windObs: null, sea: null, edr: null, edrInfo: null,
-    maps: { wam: {}, dkss: null, marine: null }, sel: 0, nowIdx: 0, selTouched: false, status: {}, edrMsg: '', loadedAt: null };
+    maps: { wam: {}, dkss: null, marine: null }, sel: 0, nowIdx: 0, selTouched: false, status: {}, loadedAt: null, triedAt: 0 };
 
   /* ---------- hjælpere ---------- */
   const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
@@ -67,15 +67,8 @@
   }
 
   function stretchAt(key, i) {
-    let worst = null;
-    const pts = PT[key].map((p) => {
-      const H = S.om[p].hourly;
-      const a = R.assessWind(H.wind_speed_10m[i], H.wind_gusts_10m[i], H.wind_direction_10m[i], C.rules);
-      worst = R.worse(worst, a);
-      return a;
-    });
-    const H = S.om[PT[key][1]].hourly;
-    return { key, assess: worst, pts, weather: R.weatherAt(S.om[PT[key][1]], i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i] };
+    const points = PT[key].map((p) => S.om[p]), mid = points[1], H = mid.hourly;
+    return { key, ...R.assessStretch(points, i, C.rules), weather: R.weatherAt(mid, i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(points, i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i] };
   }
 
   /* ---------- vandstand ---------- */
@@ -129,7 +122,7 @@
 
     $('summary').innerHTML = KEYS.map((k) => {
       const s = st[k], a = s.assess, cfg = C.stretches[k];
-      if (!a) return `<article class="card"><h3>${cfg.name}</h3><p>Ingen data</p></article>`;
+      if (!a) return `<article class="card"><h3>${cfg.name}</h3><p>Mangler vinddata</p></article>`;
       const icon = ICON[a.status];
       const w = s.wave;
       const waveTxt = w ? `${n2(w.value)} m${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} <small>(${w.src}${w.approx ? ' – grov' : ''})</small>` : 'ikke tilgængelig';
@@ -137,7 +130,7 @@
       return `<article class="card ${a.status}${k === best ? ' best' : ''}">
         <h3><span>${cfg.name}${k === best ? ' ★' : ''}</span><span class="badge ${a.status}">${icon} ${R.STATUS_TEXT[a.status]}</span></h3>
         <div class="when"></div>
-        <div class="big">${arrowSvg(degOf(k, i), COLORS[a.status])}${n1(a.speed)} <small>m/s fra ${a.dir} (${a.dirFull})</small></div>
+        <div class="big">${arrowSvg(s.deg, COLORS[a.status])}${n1(a.speed)} <small>m/s fra ${a.dir} (${a.dirFull})</small></div>
         <p class="limit">Grænse ${a.limit} m/s ved vind ${a.offshore ? 'fra land' : 'fra havet'}${a.headroom >= 0 ? ` · ${n1(a.headroom)} m/s til grænsen` : ` · ${n1(-a.headroom)} m/s over grænsen`}</p>
         <dl>
           <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
@@ -149,14 +142,6 @@
         <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
       </article>`;
     }).join('');
-  }
-  function degOf(key, i) { // retning for det punkt der har den værste vind
-    let best = null, bd = null;
-    PT[key].forEach((p) => {
-      const H = S.om[p].hourly, a = R.assessWind(H.wind_speed_10m[i], H.wind_gusts_10m[i], H.wind_direction_10m[i], C.rules);
-      if (a && (!best || R.worse(best, a) === a)) { best = a; bd = H.wind_direction_10m[i]; }
-    });
-    return bd;
   }
 
   /* ---------- valgt tidspunkt ---------- */
@@ -378,7 +363,8 @@
     const e = S.edrInfo; if (!e) return;
     if (e.source === 'none') return setStatus('edr', 'err', 'ikke tilgængelig (' + e.error + ') – bruger grov havmodel');
     const how = { live: 'hentet live', cache: 'fra browserens cache', snapshot: 'fra serverens seneste hentning', stale: 'forældede data (DMI svarer ikke)' }[e.source];
-    setStatus('edr', e.source === 'stale' ? 'warn' : 'ok', `${how}${e.ageMs > 60000 ? ', ' + ago(e.ageMs) + ' gamle' : ''}`);
+    const ms = D.age(S.edr);
+    setStatus('edr', e.source === 'stale' ? 'warn' : 'ok', `${how}${ms > 60000 ? ', ' + ago(ms) + ' gamle' : ''}`);
   }
 
   /* ---------- mobil: faner ---------- */
@@ -430,10 +416,10 @@
     const { st, best } = overview(S.sel), epoch = S.hours[S.sel];
     draw('m-cards', KEYS.map((k) => {
       const a = st[k].assess, name = C.stretches[k].short;
-      if (!a) return `<article class="m-box"><h3>${name}</h3><p>Ingen data</p></article>`;
+      if (!a) return `<article class="m-box"><h3>${name}</h3><p>Mangler vinddata</p></article>`;
       return `<article class="m-box"><h3>${name}${k === best ? ' <span role="img" aria-label="bedst">★</span>' : ''}</h3>
         <div class="m-st ${a.status}">${ICON[a.status]} ${R.STATUS_TEXT[a.status]}</div>
-        <div class="m-wind">${arrowSvg(degOf(k, S.sel))}<b>${n1(a.speed)}</b> <span>m/s fra ${a.dir}</span></div>
+        <div class="m-wind">${arrowSvg(st[k].deg)}<b>${n1(a.speed)}</b> <span>m/s fra ${a.dir}</span></div>
         <p class="m-mute">Grænse ${a.limit} · ${a.headroom >= 0 ? `${n1(a.headroom)} til grænsen` : `${n1(-a.headroom)} over grænsen`}</p>
         <p>Stød ${n1(a.gust)}${a.gustWarn ? ' ⚠️' : ''}</p></article>`;
     }).join(''));
@@ -551,7 +537,7 @@
   function renderAll() {
     if (!S.om) return;
     renderControls(); renderSummary(); renderMap(); renderHeat(); renderMobile(); renderObs(); renderStatus(); renderWhen();
-    $('updated').textContent = 'Opdateret ' + fHM.format(S.loadedAt);
+    $('updated').textContent = 'Opdateret ' + loadedText();
   }
   function indexNow() {
     const now = Date.now() / 1000; let idx = 0;
@@ -559,25 +545,35 @@
     return idx;
   }
 
+  /* Hvornår vejrprognosen sidst blev hentet: "15.37", med dato foran når det ikke var i dag */
+  const loadedText = () => `${sameDay(S.loadedAt, Date.now()) ? '' : fDay.format(S.loadedAt) + ' '}${fHM.format(S.loadedAt)}`;
+
   async function load() {
+    S.triedAt = Date.now();
     $('error').hidden = true;
+    if (!S.om) $('updated').textContent = 'Henter data …';
     ['om', 'marine', 'wind', 'sea'].forEach((k) => setStatus(k, 'busy', 'henter …'));
     const [om, mar, wind, sea] = await Promise.allSettled([D.openMeteo(), D.marine(), D.windObs(), D.seaObs()]);
     const fail = (k, r) => setStatus(k, 'err', 'fejl: ' + (r.reason && r.reason.message || r.reason));
     if (om.status === 'fulfilled') {
       const chosen = S.hours[S.sel];
-      S.om = om.value; S.hours = S.om[0].hourly.time; buildMeta();
+      S.om = om.value; S.hours = S.om[0].hourly.time; S.loadedAt = Date.now(); buildMeta();
       if (mobile() && S.selTouched) { const i = S.hours.indexOf(chosen); if (i < 0) S.selTouched = false; else S.sel = i; } // ny dag flytter timerne
       setStatus('om', 'ok', 'ok');
     }
-    else { fail('om', om); $('error').hidden = false; $('error').innerHTML = 'Kunne ikke hente vejrprognosen fra Open-Meteo. <button id="retry" type="button">Prøv igen</button>'; $('retry').onclick = load; }
+    else {
+      fail('om', om);
+      if (!S.om) $('updated').textContent = 'Ingen vejrdata';
+      $('error').innerHTML = `Kunne ikke hente vejrprognosen fra Open-Meteo.${S.om ? ` Viser prognosen fra ${loadedText()}.` : ''} <button id="retry" type="button">Prøv igen</button>`;
+      $('error').hidden = false; $('retry').onclick = load;
+    }
     if (mar.status === 'fulfilled') { S.marine = mar.value; S.maps.marine = null; setStatus('marine', 'ok', 'ok (grov, åbent hav)'); } else fail('marine', mar);
     if (wind.status === 'fulfilled') { S.windObs = wind.value; setStatus('wind', 'ok', 'ok'); } else { S.windObs = null; fail('wind', wind); }
     if (sea.status === 'fulfilled') { S.sea = sea.value; setStatus('sea', 'ok', 'ok'); } else { S.sea = null; fail('sea', sea); }
     if (!S.om) return;
     S.nowIdx = indexNow(); if (!S.selTouched) S.sel = S.nowIdx;
-    S.loadedAt = Date.now(); renderAll();
-    if (!S.edrInfo || S.edrInfo.source === 'none' || S.edrInfo.source === 'stale' || (S.edrInfo.ageMs || 0) > 3 * 3600e3) loadEdr();
+    renderAll();
+    if (!S.edr || S.edrInfo.source === 'stale' || D.age(S.edr) > C.edrAge.refreshHours * 3600e3) loadEdr(); else edrStatus();
   }
   async function loadEdr() {
     setStatus('edr', 'busy', 'henter …');
@@ -587,6 +583,7 @@
   }
 
   /* ---------- start ---------- */
+  const EVERY = 10 * 60 * 1000; // så ofte hentes data
   function start() {
     renderRules(); renderStatus(); startMobile();
     $('slider').addEventListener('input', (e) => select(+e.target.value));
@@ -595,7 +592,9 @@
     $('now').onclick = goNow;
     $('heat').addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (b) select(+b.dataset.i); });
     load();
-    setInterval(load, 10 * 60 * 1000);
+    setInterval(load, EVERY);
+    /* Telefoner stopper uret, mens siden er skjult. Hent straks, når den vises igen, hvis det er for længe siden. */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.triedAt > EVERY) load(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.__rovejr = { S, stretchAt, select, renderAll }; // til fejlfinding og test
