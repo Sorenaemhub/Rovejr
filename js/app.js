@@ -75,7 +75,7 @@
       return a;
     });
     const H = S.om[PT[key][1]].hourly;
-    return { key, assess: worst, pts, weather: R.weatherAt(S.om[PT[key][1]], i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
+    return { key, assess: worst, pts, weather: R.weatherAt(S.om[PT[key][1]], i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i] };
   }
 
   /* ---------- vandstand ---------- */
@@ -95,7 +95,7 @@
   const rainText = (r) => (r ? `${R.RAIN_TEXT[r.status]} · ${pct(r)}${r.prob == null ? '' : ' %'} · ${mmText(r)}` : 'mangler');
   /* Felt i to dele: vind øverst, nedbør nederst. unit = '%' på mobil, tom på computer. mm = vis også mængden på sin egen linje */
   const rainPart = (r, unit, mm) => `<i class="rain ${r ? r.status : 'none'}">${pct(r)}${r && r.prob != null ? unit : ''}${mm ? `<small>${n1(r && r.mm)}</small>` : ''}</i>`;
-  const windPart = (cls, dark, text) => `<i class="wind ${cls}${dark ? ' dark' : ''}">${text}</i>`;
+  const windPart = (cls, text) => `<i class="wind ${cls}">${text}</i>`;
   const RAIN_KEYS = () => Object.keys(R.RAIN_TEXT).map((k) => rainKey(k, R.RAIN_TEXT[k])).join(' ');
   const rainKey = (key, text) => `<span class="rain ${key}">${text}</span>`;
   /* Vandrækker i strækningsboksene. Data gælder hele området og er derfor ens for begge strækninger. */
@@ -284,31 +284,43 @@
   function buildMeta() {
     S.meta = S.hours.map((t) => ({ key: fKey.format(t * 1000), hour: parseInt(fHour.format(t * 1000), 10) }));
   }
-  function renderHeat() {
-    const [h0, h1] = C.dayHours, n = h1 - h0 + 1, days = [];
+  /* Prognosens dage med deres timer med dagslys: [{ key, day, hours }] */
+  function allDays() {
+    const days = [];
     S.meta.forEach((m, i) => {
+      if (!R.isLight(S.om, i)) return;
       let d = days[days.length - 1];
-      if (!d || d.key !== m.key) { d = { key: m.key, idx: [] }; days.push(d); }
-      if (m.hour >= h0 && m.hour <= h1) d.idx.push(i);
+      if (!d || d.key !== m.key) days.push(d = { key: m.key, day: fDay.format(S.hours[i] * 1000), hours: [] });
+      d.hours.push(m.hour);
     });
-    let html = `<div class="hrow head" style="--n:${n}"><span></span>${Array.from({ length: n }, (_, k) => `<span>${String(h0 + k).padStart(2, '0')}</span>`).join('')}</div>`;
+    return days;
+  }
+  /* Ugens fælles kolonner: fra den tidligste til den seneste time med dagslys */
+  function weekHours(days) {
+    const all = days.flatMap((d) => d.hours), first = Math.min(...all);
+    return all.length ? Array.from({ length: Math.max(...all) - first + 1 }, (_, n) => first + n) : [];
+  }
+  function renderHeat() {
+    const days = allDays(), week = weekHours(days);
+    $('heat').style.setProperty('--n', week.length); // ens antal kolonner i alle rækker
+    let html = `<div class="hrow head"><span></span>${week.map((h) => `<span>${pad2(h)}</span>`).join('')}</div>`;
     days.forEach((d) => {
-      if (!d.idx.length) return;
       const rows = KEYS.map((k) => {
         let go = 0;
-        const cells = d.idx.map((i) => {
+        const cells = week.map((h) => {
+          if (!d.hours.includes(h)) return '<span></span>';
+          const i = hourAt(d.key, h);
           const s = stretchAt(k, i), a = s.assess;
           if (a && a.status === 'go') go++;
           const st = a ? a.status : 'none';
           const t = S.hours[i] * 1000;
           const title = `${C.stretches[k].short} ${fDay.format(t)} kl. ${fHM.format(t)}: ` + (a ? `${R.STATUS_TEXT[st]}, ${n1(a.speed)} m/s fra ${a.dir}` + (s.wave ? `, bølger ${n2(s.wave.value)} m` : '') : 'Vind mangler') + `, nedbør: ${rainText(s.rain)}`;
-          return `<button type="button" class="cell${S.hours[i] * 1000 + 3600e3 <= Date.now() ? ' past' : ''}" data-i="${i}" title="${title}" aria-label="${title}">${windPart(st, !s.isDay, n0(a && a.speed))}${rainPart(s.rain, '')}</button>`;
+          return `<button type="button" class="cell${S.hours[i] * 1000 + 3600e3 <= Date.now() ? ' past' : ''}" data-i="${i}" title="${title}" aria-label="${title}">${windPart(st, n0(a && a.speed))}${rainPart(s.rain, '')}</button>`;
         }).join('');
         return { k, go, cells };
       });
-      const t0 = S.hours[d.idx[0]] * 1000;
-      const head = `<div class="dayhead"><b>${fDay.format(t0)}</b><small>Rovejr-timer: ${C.stretches.aarhus.short} ${rows[0].go} · ${C.stretches.studstrup.short} ${rows[1].go}</small></div>`;
-      html += `<div class="day">${head}` + rows.map((r) => `<div class="hrow" style="--n:${d.idx.length}"><span class="rl">${C.stretches[r.k].short}</span>${r.cells}</div>`).join('') + `</div>`;
+      const head = `<div class="dayhead"><b>${d.day}</b><small>Rovejr-timer: ${C.stretches.aarhus.short} ${rows[0].go} · ${C.stretches.studstrup.short} ${rows[1].go}</small></div>`;
+      html += `<div class="day">${head}` + rows.map((r) => `<div class="hrow"><span class="rl">${C.stretches[r.k].short}</span>${r.cells}</div>`).join('') + `</div>`;
     });
     $('heat').innerHTML = html;
     markHeatSel();
@@ -336,7 +348,7 @@
     const r = C.rules, w = C.rain, mm = String(w.riskMm).replace('.', ','), on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
     $('rules').innerHTML = `<p class="rule">✓ <b>Vind fra havet</b> (${on.join(', ')}): rovejr op til <b>${r.onshoreMax} m/s</b>.<br>
       ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
-      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge, mørke og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne og uge-overblikket.<br>
+      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne. Uge-overblikket viser kun timer med dagslys.<br>
       Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
       <p class="rule"><b>Vandstand i kort form:</b> +43 ↓ 16.00 betyder 43 cm over middelvande og faldende til kl. 16. ↑ betyder stigende. Vises ingen pil, ses ingen vending i prognosen.<br>
       ⚠️ er lavt vand (${String(C.level.lowCm).replace('-', '−')} cm eller lavere): Hold længere fra kysten.</p>
@@ -406,9 +418,8 @@
   const pad2 = (h) => String(h).padStart(2, '0');
   const hourAt = (key, hour) => S.meta.findIndex((m) => m.key === key && m.hour === hour); // -1 = findes ikke
   const isPast = (i) => S.hours[i] * 1000 + 3600e3 <= Date.now();
-  /* Statusfarve og tegn, så farven aldrig står alene */
   const mClass = (a) => (a ? a.status : 'none');
-  const mSign = (a) => (a && a.status !== 'go' ? ICON[a.status] : '');
+  /* Oplæsning: her står status som tekst, så farven aldrig står alene */
   const mText = (a) => (a ? `${R.STATUS_TEXT[a.status]} ${n1(a.speed)} m/s` : 'Mangler data');
   function renderMobile() {
     document.body.classList.add('hasdata');
@@ -441,15 +452,11 @@
     const i = hourAt(key, hour), st = KEYS.map((k) => (i < 0 ? null : stretchAt(k, i)));
     const label = `${day ? day + ' ' : ''}kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}, nedbør: ${rainText(st[x] && st[x].rain)}`).join('. ');
     return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
-      st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), s && !s.isDay, mSign(a) + n0(a && a.speed))}${rainPart(s && s.rain, '%', mm)}</span>`; }).join('') + '</button>';
+      st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), n0(a && a.speed))}${rainPart(s && s.rain, '%', mm)}</span>`; }).join('') + '</button>';
   }
-  /* Dagens viste timer og alle dage i prognosen: [{ key, day }] */
-  const dayHours = () => { const [h0, h1] = C.dayHours; return Array.from({ length: h1 - h0 + 1 }, (_, n) => h0 + n); };
-  const allDays = () => [...new Set(S.meta.map((m) => m.key))].map((key) => ({ key, day: fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000) }));
   /* Timestriben på Nu: alle dage efter hinanden. Datoen bliver stående, så længe dagen er i syne. */
   function renderMHours() {
-    const hours = dayHours();
-    const days = allDays().map(({ key, day }) => `<div class="m-sday"><h3>${day}</h3><div class="m-cells">${hours.map((h) => hourCell(key, h, day)).join('')}</div></div>`).join('');
+    const days = allDays().map(({ key, day, hours }) => `<div class="m-sday"><h3>${day}</h3><div class="m-cells">${hours.map((h) => hourCell(key, h, day)).join('')}</div></div>`).join('');
     keepX();
     draw('m-hours', `<div class="m-row"><span class="m-mute">Aarhus over Studstrup · m/s og nedbør</span><button type="button" class="nowbtn m-now" data-f="nu">Nu</button></div><div class="m-strip">${days}</div>`);
     placeHours();
@@ -461,22 +468,23 @@
     placeX('hours');
     if (id === V.hoursSel && !force) return;
     V.hoursSel = id;
-    const [h0, h1] = C.dayHours, shown = S.meta.map((m, i) => i).filter((i) => S.meta[i].hour >= h0 && S.meta[i].hour <= h1);
+    const shown = S.hours.map((t, i) => i).filter((i) => R.isLight(S.om, i));
     const next = shown.find((i) => i >= S.sel), cell = box.querySelector(`[data-i="${next == null ? shown[shown.length - 1] : next}"]`);
+    if (!cell) return;
     const c = cell.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (force || first || c.left < b.left - 1 || c.right > b.right + 1) box.scrollLeft += c.left - b.left;
     V.x.hours = box.scrollLeft;
   }
   /* Ugen: én række pr. dag. Alle dage ligger i samme felt (.m-scroll), så de ruller sammen til siden. */
   function renderMWeek() {
-    const hours = dayHours();
+    const list = allDays(), week = weekHours(list);
     const names = `<div class="m-names" aria-hidden="true">${KEYS.map((k) => `<span>${C.stretches[k].short}</span>`).join('')}</div>`;
-    const days = allDays().map(({ key, day }) =>
-      `<div class="m-day" data-day="${key}"><h3>${day}</h3><div class="m-hrow">${names}${hours.map((h) => hourCell(key, h, day, true)).join('')}</div></div>`).join('');
+    const days = list.map(({ key, day, hours }) =>
+      `<div class="m-day" data-day="${key}"><h3>${day}</h3><div class="m-hrow">${names}${week.map((h) => (hours.includes(h) ? hourCell(key, h, day, true) : '<span class="m-gap"></span>')).join('')}</div></div>`).join('');
     keepX(); // lige før tegningen, for scroll-hændelsen kan være på vej
     draw('m-week', `<p class="m-mute">Hvert felt viser <b>vind</b> i m/s og <b>nedbør</b>: sandsynlighed i % og mængde i mm på en time. Rul til siden for at se flere timer, og tryk på en time for at vælge den.</p>
       <div class="m-box"><div class="m-scroll">${days}</div></div>
-      <p class="m-mute"><b>Vind:</b> ! = grænsetilfælde, ✕ = ikke rovejr, skraveret = mørkt.<br><b>Nedbør:</b> ${RAIN_KEYS()} ${rainKey('none', '–')} mangler.</p>`);
+      <p class="m-mute"><b>Vind:</b> ${Object.keys(R.STATUS_TEXT).map((k) => `<span class="wind ${k}">${R.STATUS_TEXT[k]}</span>`).join(' ')}<br><b>Nedbør:</b> ${RAIN_KEYS()} ${rainKey('none', '–')} mangler.<br>Kun timer med dagslys vises, også dem med solopgang og solnedgang.</p>`);
     if (V.weekSel) placeX('week'); else openWeek();
   }
   /* Et nyt eller skjult felt har glemt sin placering. Sæt den gemte igen. */
@@ -496,8 +504,9 @@
     const box = scrollBox('week'); if (!box) return;
     const m = S.meta[S.sel], id = `${m.key}|${m.hour}`, day = box.querySelector(`[data-day="${m.key}"]`);
     placeX('week');
+    if (!day) return; // dagen har ingen timer med dagslys
     if (id !== V.weekSel) {
-      const [h0, h1] = C.dayHours, cell = day.querySelector(`[data-f="${m.key}|${Math.max(h0, Math.min(m.hour, h1))}"]`);
+      const far = (b) => Math.abs(S.meta[b.dataset.i].hour - m.hour), cell = [...day.querySelectorAll('[data-i]')].reduce((a, b) => (far(b) < far(a) ? b : a));
       box.scrollLeft += cell.getBoundingClientRect().left - day.querySelector('.m-names').getBoundingClientRect().right;
       V.weekSel = id; V.x.week = box.scrollLeft;
     }

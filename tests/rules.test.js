@@ -72,6 +72,12 @@ assert.deepStrictEqual([0, 1, 2, 3, 4].map((i) => R.weatherAt(wx, i, rules).labe
 assert.strictEqual(JSON.stringify(wx), before);                                          // data må ikke ændres
 assert.strictEqual(R.weatherAt({ hourly: { ...wx.hourly, weather_code: [3, 3, 3, 3, 61], precipitation: [0, 0, 0, 0, 1] } }, 4, rules).label, 'Regn'); // sidste time bruger plads i
 
+// Dagslys: timen med solopgang (mørk ved i, lys ved i + 1) er med, og ukendt må ikke skjule timen
+const light = (...days) => days[0].map((_, i) => R.isLight(days.map((is_day) => ({ hourly: { is_day } })), i));
+assert.deepStrictEqual(light([0, 0, 1, 1, 0, 0]), [false, true, true, true, false, false]);
+assert.deepStrictEqual(light([0, 0, null, 0, 0]), [false, true, true, false, false]);
+assert.strictEqual(light([0, 0], [0, 1])[0], true);
+
 // Vandstand
 const L = (cm) => R.levelClass(cm, cfg.level);
 assert.strictEqual(L(-25).key, 'low'); assert.strictEqual(L(-10).key, 'low');

@@ -69,6 +69,12 @@
       precip: h.precipitation[last ? i : i + 1], isDay: h.is_day[i] }, cfg);
   }
 
+  /* Har timen fra i til i + 1 dagslys? is_day gælder timens begyndelse, så timen med solopgang er mørk ved i og lys ved i + 1.
+     Ukendt regnes som lys, så timen ikke skjules. */
+  function isLight(points, i) {
+    return points.some(({ hourly: { is_day: d } }) => d[i] !== 0 || (i + 1 < d.length && d[i + 1] !== 0));
+  }
+
   function levelClass(cm, cfg) {
     if (cm == null || isNaN(cm)) return null;
     if (cm <= cfg.lowCm) return { key: 'low', label: 'Lavt vand', hint: 'Hold længere fra kysten – lavt ved bådebro og strand.' };
@@ -126,7 +132,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, isLight, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);
