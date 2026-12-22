@@ -89,24 +89,40 @@
     return [['high', 'højvande', '▲'], ['low', 'lavvande', '▼']].filter(([k]) => next[k])
       .map(([k, name, icon]) => ({ name, icon, t: next[k].t, cm: next[k].cm })).sort((a, b) => a.t - b.t);
   }
+  const NONE = 'ikke tilgængelig';
+  function waterTexts(epoch) {
+    const w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level), tide = tidesAfter(epoch)[0];
+    return {
+      temp: w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : NONE,
+      level: lv ? `${cmText(w.levelCm)} – ${lv.label.toLowerCase()}` : NONE,
+      tideName: `Næste ${tide ? tide.name : 'høj-/lavvande'}`,
+      tide: tide ? `${tide.icon} ${clock(tide.t)}, ${cmText(tide.cm)}` : NONE
+    };
+  }
+  const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
   /* Vandrækker i strækningsboksene. Data gælder hele området og er derfor ens for begge strækninger. */
   function waterRows(epoch) {
-    const w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level), none = 'ikke tilgængelig';
-    const obs = S.sea && S.sea.latest, tide = tidesAfter(epoch)[0];
-    return `<dt>Vandtemperatur</dt><dd>${w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : none}</dd>
-          <dt>Vandstand, prognose</dt><dd>${lv ? `${cmText(w.levelCm)} – ${lv.label.toLowerCase()}` : none}</dd>
-          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : none}</dd>
-          <dt>Næste ${tide ? tide.name : 'høj-/lavvande'}</dt><dd>${tide ? `${tide.icon} ${clock(tide.t)}, ${cmText(tide.cm)}` : none}</dd>`;
+    const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
+    return `<dt>Vandtemperatur</dt><dd>${w.temp}</dd>
+          <dt>Vandstand, prognose</dt><dd>${w.level}</dd>
+          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>
+          <dt>${w.tideName}</dt><dd>${w.tide}</dd>`;
   }
 
   /* ---------- opsummering ---------- */
-  function renderSummary() {
-    const i = S.sel, st = {};
+  /* Begge strækninger i time i og hvilken der er bedst (null, hvis ingen) */
+  function overview(i) {
+    const st = {};
     KEYS.forEach((k) => (st[k] = stretchAt(k, i)));
     const cmp = R.compareStretches(
       st.aarhus.assess && { status: st.aarhus.assess.status, headroom: st.aarhus.assess.headroom, wave: st.aarhus.wave && st.aarhus.wave.value },
       st.studstrup.assess && { status: st.studstrup.assess.status, headroom: st.studstrup.assess.headroom, wave: st.studstrup.wave && st.studstrup.wave.value });
     const best = cmp.best === 'a' ? 'aarhus' : cmp.best === 'b' ? 'studstrup' : null;
+    return { st, cmp, best };
+  }
+  const ICON = { go: '✓', edge: '!', nogo: '✕' };
+  function renderSummary() {
+    const i = S.sel, { st, cmp, best } = overview(i);
     const when = i === S.nowIdx ? 'lige nu' : clock(S.hours[i]);
     let reco;
     if (cmp.best === 'a' || cmp.best === 'b') reco = `Bedst ${when}: <b>${C.stretches[best].name.toLowerCase()}</b> – ${cmp.reason.toLowerCase()}.`;
@@ -117,7 +133,7 @@
     $('summary').innerHTML = KEYS.map((k) => {
       const s = st[k], a = s.assess, cfg = C.stretches[k];
       if (!a) return `<article class="card"><h3>${cfg.name}</h3><p>Ingen data</p></article>`;
-      const icon = { go: '✓', edge: '!', nogo: '✕' }[a.status];
+      const icon = ICON[a.status];
       const w = s.wave;
       const waveTxt = w ? `${n2(w.value)} m${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} <small>(${w.src}${w.approx ? ' – grov' : ''})</small>` : 'ikke tilgængelig';
       const names = ['Start', 'Midt', 'Slut'];
@@ -129,7 +145,7 @@
         <dl>
           <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
           <dt>Bølger</dt><dd>${waveTxt}</dd>
-          <dt>Vejr</dt><dd>${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}</dd>
+          <dt>Vejr</dt><dd>${weatherText(s)}</dd>
           ${waterRows(S.hours[i])}
         </dl>
         <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
@@ -160,12 +176,12 @@
   function renderControls() {
     const i = S.sel, t = S.hours[i] * 1000;
     $('slider').max = S.hours.length - 1; $('slider').value = i;
-    $('timelabel').textContent = `${fDayLong.format(t)} kl. ${fHM.format(t)}${i === S.nowIdx ? ' (nu)' : ''}`;
+    $('timelabel').textContent = mobile() ? `${fDay.format(t)} kl. ${fHM.format(t)}` : `${fDayLong.format(t)} kl. ${fHM.format(t)}${i === S.nowIdx ? ' (nu)' : ''}`;
     $('now').disabled = i === S.nowIdx;
   }
 
   /* ---------- kort ---------- */
-  const M = { map: null, lines: {}, marks: [], level: null, wind: null, inited: false };
+  const M = { map: null, lines: {}, marks: [], level: null, wind: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
   function initMap() {
     if (M.inited) return; M.inited = true;
     if (!window.L) { $('map').innerHTML = '<p style="padding:12px">Kortet kunne ikke hentes (Leaflet).</p>'; return; }
@@ -189,9 +205,31 @@
     const ctl = L.control({ position: 'bottomright' });
     ctl.onAdd = () => (M.level = L.DomUtil.create('div', 'levelbox'));
     ctl.addTo(M.map);
-    M.map.fitBounds(all, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85] }); // plads til vandstandsboksen
+    M.bounds = all; fitMap();
+    M.map.on('movestart zoomstart', () => { if (!M.fitting) M.touched = true; });
+  }
+  function fitMap() {
+    M.fitting = true;
+    M.map.fitBounds(M.bounds, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85], animate: false }); // plads til vandstandsboksen
+    M.fitting = false;
+  }
+  /* Kortfeltet har fået ny størrelse eller er blevet synligt. På mobil vises hele ruten, indtil brugeren selv flytter kortet. */
+  function sizeMap() {
+    if (!M.map || !$('map').offsetWidth) return;
+    M.map.invalidateSize();
+    if (!M.touched && (mobile() || M.narrow)) fitMap();
+    M.narrow = mobile();
+  }
+  function watchMap() {
+    new ResizeObserver(() => {
+      const w = $('map').offsetWidth, shown = w && !M.w;
+      M.w = w;
+      if (shown && S.om) renderMap();
+      sizeMap();
+    }).observe($('map'));
   }
   function renderMap() {
+    if (!$('map').offsetWidth) return; // Leaflet kan ikke måle et skjult felt
     initMap(); if (!M.map) return;
     M.marks.forEach((m) => m.remove()); M.marks = [];
     const dirs = new Set();
@@ -320,14 +358,138 @@
     setStatus('edr', e.source === 'stale' ? 'warn' : 'ok', `${how}${e.ageMs > 60000 ? ', ' + ago(e.ageMs) + ' gamle' : ''}`);
   }
 
+  /* ---------- mobil: faner ---------- */
+  const MQ = window.matchMedia('(max-width: 699px)'); // samme brudpunkt som i style.css
+  const mobile = () => MQ.matches;
+  const TABS = ['nu', 'kort', 'uge', 'mere'];
+  const V = { tab: 'nu', stretch: 'aarhus', open: null, win: null }; // open = 'dag|første time'
+  function setTab() {
+    const h = location.hash.slice(1), tab = TABS.includes(h) ? h : 'nu';
+    if (tab === V.tab) return;
+    V.tab = document.body.dataset.tab = tab;
+    document.querySelectorAll('#m-tabs a').forEach((a) => {
+      if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (!mobile()) return;
+    window.scrollTo(0, 0);
+    if (tab === 'kort' && S.om) { renderMap(); sizeMap(); }
+  }
+  function layout() { // ved start og når bredden krydser brudpunktet
+    history.scrollRestoration = mobile() ? 'manual' : 'auto';
+    if (!S.om) return;
+    renderControls(); renderMobile(); renderMap(); sizeMap();
+  }
+  /* Tegner en liste igen og bevarer fokus på det samme felt (data-f) */
+  function draw(id, html) {
+    const el = $(id), f = el.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+    el.innerHTML = html;
+    const next = f && [...el.querySelectorAll('[data-f]')].find((e) => e.dataset.f === f);
+    if (next) next.focus({ preventScroll: true });
+  }
+
+  /* ---------- mobil: indhold ---------- */
+  const pad2 = (h) => String(h).padStart(2, '0');
+  const hourAt = (key, hour) => S.meta.findIndex((m) => m.key === key && m.hour === hour); // -1 = findes ikke
+  const isPast = (i) => S.hours[i] * 1000 + 3600e3 <= Date.now();
+  /* Statusfarve og tegn, så farven aldrig står alene */
+  const mClass = (a) => (a ? a.status : 'none');
+  const mSign = (a) => (a && a.status !== 'go' ? ICON[a.status] : '');
+  const mText = (a) => (a ? `${R.STATUS_TEXT[a.status]} ${n1(a.speed)} m/s` : 'Mangler data');
+  function renderMobile() {
+    document.body.classList.add('hasdata');
+    if (!mobile()) return;
+    renderMCards(); renderMHours(); renderMWeek(); renderMRoute();
+  }
+  function renderMCards() {
+    const { st, best } = overview(S.sel), epoch = S.hours[S.sel];
+    draw('m-cards', KEYS.map((k) => {
+      const a = st[k].assess, name = C.stretches[k].short;
+      if (!a) return `<article class="m-box"><h3>${name}</h3><p>Ingen data</p></article>`;
+      return `<article class="m-box"><h3>${name}${k === best ? ' <span role="img" aria-label="bedst">★</span>' : ''}</h3>
+        <div class="m-st ${a.status}">${ICON[a.status]} ${R.STATUS_TEXT[a.status]}</div>
+        <div class="m-wind">${arrowSvg(degOf(k, S.sel))}<b>${n1(a.speed)}</b> <span>m/s fra ${a.dir}</span></div>
+        <p class="m-mute">Grænse ${a.limit} · ${a.headroom >= 0 ? `${n1(a.headroom)} til grænsen` : `${n1(-a.headroom)} over grænsen`}</p>
+        <p>Stød ${n1(a.gust)}${a.gustWarn ? ' ⚠️' : ''}</p></article>`;
+    }).join(''));
+    /* Ens tekst vises én gang. Er der forskel, vises begge, så en forskel aldrig skjules. */
+    const both = (fn) => {
+      const [a, b] = KEYS.map((k) => fn(st[k]));
+      return a === b ? a : `<span>${C.stretches.aarhus.short} ${a} ·</span> <span>${C.stretches.studstrup.short} ${b}</span>`;
+    };
+    const wave = (s) => (s.wave ? `${s.wave.approx ? '~' : ''}${n2(s.wave.value)} m${s.wave.approx ? ' groft' : ''}` : NONE);
+    const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
+    draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Vand</dt><dd>${w.temp}</dd>
+      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
+  }
+  function renderMHours() {
+    const [h0, h1] = C.dayHours, size = 8;
+    V.win = R.hourWindow(V.win, S.meta[S.sel], h0, h1, size);
+    const cells = Array.from({ length: size }, (_, n) => {
+      const hour = V.win.start + n, i = hourAt(V.win.key, hour);
+      const st = KEYS.map((k) => (i < 0 ? null : stretchAt(k, i)));
+      const label = `kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}`).join(', ');
+      return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${V.win.key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
+        st.map((s) => { const a = s && s.assess; return `<i class="${mClass(a)}${s && !s.isDay ? ' dark' : ''}">${mSign(a)}${n0(a && a.speed)}</i>`; }).join('') + '</button>';
+    });
+    const first = hourAt(V.win.key, V.win.start);
+    draw('m-hours', `<div class="m-row"><h3>${first < 0 ? '' : fDay.format(S.hours[first] * 1000)}</h3><span class="m-mute">øverst Aarhus, nederst Studstrup · m/s</span></div><div class="m-strip">${cells.join('')}</div>`);
+  }
+  function renderMWeek() {
+    const [h0, h1] = C.dayHours, blocks = R.dayBlocks(h0, h1, 3), k = V.stretch, name = C.stretches[k].short;
+    const days = [...new Set(S.meta.map((m) => m.key))];
+    const seg = KEYS.map((x) => `<button type="button" data-stretch="${x}" data-f="${x}" aria-pressed="${x === k}">${C.stretches[x].short}</button>`).join('');
+    const rows = days.map((key) => {
+      const day = fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000), [wd, date] = day.split(' ');
+      let detail = '';
+      const cells = blocks.map(([a, b]) => {
+        const id = `${key}|${a}`, open = V.open === id, idx = Array.from({ length: b - a + 1 }, (_, n) => hourAt(key, a + n));
+        const st = idx.map((i) => (i < 0 ? null : stretchAt(k, i))), worst = R.worstOfHours(st.map((s) => s && s.assess));
+        const cls = [mClass(worst), idx.includes(S.sel) && 'sel', idx.every((i) => i < 0 || isPast(i)) && 'past', st.every((s) => s && !s.isDay) && 'dark'].filter(Boolean).join(' ');
+        const label = `${name} ${day} kl. ${pad2(a)}–${pad2(b)}: ${worst ? `${R.STATUS_TEXT[worst.status]}, værst ${n1(worst.speed)} m/s` : 'Mangler data'}`;
+        if (open) detail = `<div class="m-detail">${idx.map((i, n) => {
+          const s = st[n], v = s && s.assess;
+          return `<button type="button" class="${mClass(v)}${i === S.sel ? ' sel' : ''}${s && !s.isDay ? ' dark' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|t${a + n}" aria-label="${name} ${day} kl. ${pad2(a + n)}: ${mText(v)}"${i < 0 ? ' disabled' : ''}>kl. ${pad2(a + n)}<br>${v ? `${mSign(v)} ${n1(v.speed)} m/s` : '–'}</button>`;
+        }).join('')}</div>`;
+        return `<button type="button" class="${cls}" data-block="${id}" data-f="${id}" aria-expanded="${open}" aria-label="${label}">${mSign(worst)}${n0(worst && worst.speed)}</button>`;
+      }).join('');
+      return `<b>${wd}<br>${date}</b>${cells}${detail}`;
+    }).join('');
+    draw('m-week', `<div class="m-seg" role="group" aria-label="Strækning">${seg}</div>
+      <div class="m-box"><div class="m-grid"><span></span>${blocks.map(([a, b]) => `<span class="m-mute">${pad2(a)}–${pad2(b)}</span>`).join('')}${rows}</div>
+      <p class="m-mute">Vind i m/s i blokkens værste time. ! = grænsetilfælde, ✕ = ikke rovejr, – = mangler data, skraveret = mørkt. Tryk for at se timerne.</p></div>`);
+  }
+  function renderMRoute() {
+    const names = ['Start', 'Midt', 'Slut'];
+    draw('m-routelist', KEYS.map((k) => `<div><b>${C.stretches[k].short}:</b> ${stretchAt(k, S.sel).pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>`).join(''));
+  }
+  function startMobile() {
+    $('m-hours').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
+    $('m-week').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.stretch) V.stretch = b.dataset.stretch;
+      if (b.dataset.block) V.open = V.open === b.dataset.block ? null : b.dataset.block;
+      if (!b.dataset.i) return renderMWeek();
+      select(+b.dataset.i); location.hash = 'nu'; setTab();
+      const sel = document.querySelector('#m-hours .sel'); if (sel) sel.focus({ preventScroll: true });
+    });
+    $('m-legend').onclick = () => {
+      const open = document.querySelector('.mapwrap').classList.toggle('showlegend');
+      $('m-legend').setAttribute('aria-expanded', open);
+    };
+    window.addEventListener('hashchange', setTab);
+    MQ.addEventListener('change', layout);
+    setTab(); layout(); watchMap();
+  }
+
   /* ---------- samlet visning ---------- */
   function select(i) {
+    if (!S.om) return;
     S.sel = Math.max(0, Math.min(S.hours.length - 1, i)); S.selTouched = true;
-    renderControls(); renderSummary(); renderMap(); markHeatSel(); renderWhen();
+    renderControls(); renderSummary(); renderMap(); markHeatSel(); renderMobile(); renderWhen();
   }
   function renderAll() {
     if (!S.om) return;
-    renderControls(); renderSummary(); renderMap(); renderHeat(); renderObs(); renderStatus(); renderWhen();
+    renderControls(); renderSummary(); renderMap(); renderHeat(); renderMobile(); renderObs(); renderStatus(); renderWhen();
     $('updated').textContent = 'Opdateret ' + fHM.format(S.loadedAt);
   }
   function indexNow() {
@@ -341,7 +503,12 @@
     ['om', 'marine', 'wind', 'sea'].forEach((k) => setStatus(k, 'busy', 'henter …'));
     const [om, mar, wind, sea] = await Promise.allSettled([D.openMeteo(), D.marine(), D.windObs(), D.seaObs()]);
     const fail = (k, r) => setStatus(k, 'err', 'fejl: ' + (r.reason && r.reason.message || r.reason));
-    if (om.status === 'fulfilled') { S.om = om.value; S.hours = S.om[0].hourly.time; buildMeta(); setStatus('om', 'ok', 'ok'); }
+    if (om.status === 'fulfilled') {
+      const chosen = S.hours[S.sel];
+      S.om = om.value; S.hours = S.om[0].hourly.time; buildMeta();
+      if (mobile() && S.selTouched) { const i = S.hours.indexOf(chosen); if (i < 0) S.selTouched = false; else S.sel = i; } // ny dag flytter timerne
+      setStatus('om', 'ok', 'ok');
+    }
     else { fail('om', om); $('error').hidden = false; $('error').innerHTML = 'Kunne ikke hente vejrprognosen fra Open-Meteo. <button id="retry" type="button">Prøv igen</button>'; $('retry').onclick = load; }
     if (mar.status === 'fulfilled') { S.marine = mar.value; S.maps.marine = null; setStatus('marine', 'ok', 'ok (grov, åbent hav)'); } else fail('marine', mar);
     if (wind.status === 'fulfilled') { S.windObs = wind.value; setStatus('wind', 'ok', 'ok'); } else { S.windObs = null; fail('wind', wind); }
@@ -360,7 +527,7 @@
 
   /* ---------- start ---------- */
   function start() {
-    renderRules(); renderStatus();
+    renderRules(); renderStatus(); startMobile();
     $('slider').addEventListener('input', (e) => select(+e.target.value));
     $('prev').onclick = () => select(S.sel - 1);
     $('next').onclick = () => select(S.sel + 1);
@@ -370,5 +537,5 @@
     setInterval(load, 10 * 60 * 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.__rovejr = { S, stretchAt, select }; // til fejlfinding
+  window.__rovejr = { S, stretchAt, select, renderAll }; // til fejlfinding og test
 })();

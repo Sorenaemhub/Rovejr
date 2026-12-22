@@ -38,6 +38,11 @@ Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenS
 
 Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra bølgedal til bølgetop; `waveMark` er mærkets placering på kortet) og en boks med vandstand samt næste høj- og lavvande efter det valgte tidspunkt. Høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
 
+## Mobilvisning
+Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), **Kort** (`#kort`), **Uge** (`#uge`) og **Mere** (`#mere`). Den valgte tid er fælles for alle faner. Fra 700 punkter vises hele siden på én gang, og adressens `#…` ignoreres. Brudpunktet står to steder og skal være ens: `@media (max-width:699px)` i `style.css` og `MQ` i `js/app.js`.
+
+På Uge er dagen delt i blokke på tre timer, og **den værste time bestemmer blokkens farve**. Mangler data for en time, bliver blokken aldrig grøn eller gul: den er rød, hvis en kendt time er rød, ellers `–`.
+
 ## Tests
     node tests/rules.test.js
     node tests/edr.test.js
