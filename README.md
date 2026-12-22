@@ -43,9 +43,13 @@ Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), *
 
 På Uge er dagen delt i blokke på tre timer, og **den værste time bestemmer blokkens farve**. Mangler data for en time, bliver blokken aldrig grøn eller gul: den er rød, hvis en kendt time er rød, ellers `–`.
 
+## Apple Watch
+`scripts/fetch-ur.js` laver `data/ur.json` med én kort tekst pr. time efter samme regler som hjemmesiden. En genvej i appen Genveje slår den aktuelle time op (nøgle `yyyy-MM-dd-HH`, dansk tid) og viser teksten. Filen rækker kun 8 timer frem. Er den ældre, findes timen ikke, og genvejen viser "Forældet" i stedet for en gammel vurdering. Mangler vinden i ét af en stræknings tre punkter, står der "Mangler data".
+
 ## Tests
     node tests/rules.test.js
     node tests/edr.test.js
+    node tests/ur.test.js
 
 ## Licens og kreditering
 DMI's data: CC BY 4.0 (kreditér DMI). Open-Meteo er gratis til ikke-kommerciel brug. Kort: © OpenStreetMap-bidragsydere – ved stor trafik bør du bruge en egen kortudbyder i stedet for `tile.openstreetmap.org`.

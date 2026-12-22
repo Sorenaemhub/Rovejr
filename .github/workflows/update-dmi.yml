@@ -22,16 +22,21 @@ jobs:
             try { timer = (Date.now() - Date.parse(JSON.parse(require('fs').readFileSync('data/dmi-edr.json', 'utf8')).generated)) / 36e5; } catch (e) {}
             console.log('hent=' + (timer < 2.5 ? 'nej' : 'ja'));
           " | tee -a "$GITHUB_OUTPUT"
-      - run: node tests/rules.test.js && node tests/edr.test.js
+      - run: node tests/rules.test.js && node tests/edr.test.js && node tests/ur.test.js
       - name: Hent fra DMI
         if: steps.alder.outputs.hent == 'ja' || github.event_name == 'workflow_dispatch'
         run: node scripts/fetch-dmi-edr.js
+      # Fejler den, skal bølger og vandstand stadig gemmes. Genvejen skriver selv "Forældet", når filen er for gammel.
+      - name: Lav tekster til Apple Watch
+        if: steps.alder.outputs.hent == 'ja' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: node scripts/fetch-ur.js
       - name: Gem ændringer
         id: gem
         run: |
           git config user.name "rovejr-bot"
           git config user.email "rovejr-bot@users.noreply.github.com"
-          git add data/dmi-edr.json
+          git add data
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Opdater DMI-prognoser"
           git push
