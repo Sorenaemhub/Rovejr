@@ -64,14 +64,13 @@ dt{color:var(--mute)}dd{margin:0}
 /* Tidsfelter i to dele: .wind øverst, .rain nederst. Nedbørens blå er ens i lyst og mørkt tema. */
 .wind,.rain{font-style:normal}
 .rain.dry{background:#e6f1fb;color:#0c447c}.rain.risk{background:#85b7eb;color:#042c53}.rain.wet{background:#0c447c;color:#fff}.rain.none{background:var(--none);color:#fff}
-span.rain{border-radius:4px;padding:0 5px;font-weight:600;white-space:nowrap}
+span.rain,span.wind{border-radius:4px;padding:0 5px;font-weight:600;white-space:nowrap}
 .cell{height:36px;padding:0;border-radius:4px;border:2px solid transparent;font:600 10px system-ui;color:#fff;background:none;overflow:hidden;position:relative}
 .cell i{display:block;line-height:16px}
 .cell .wind{background-color:var(--none)}.cell .go{background-color:var(--go)}.cell .edge{background-color:var(--edge)}.cell .nogo{background-color:var(--nogo)}
 .cell.past{opacity:.45}
 .cell.sel{border-color:var(--sel)}
 .cell.sel::after{content:'';position:absolute;inset:0;box-shadow:0 0 0 1px var(--card) inset}
-.cell .dark{background-image:repeating-linear-gradient(45deg,#0000004d 0 3px,transparent 3px 7px)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .status{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px;font-size:.88rem}
 .status li{display:flex;gap:6px;align-items:baseline}
@@ -131,7 +130,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .m-strip .rain{font-size:11px;font-weight:600;line-height:17px;letter-spacing:-.3px}
   .m-strip .sel,.m-hrow .sel{border-color:var(--sel)}
   .m-strip .past span,.m-hrow .past span{filter:saturate(.25)}
-  .m-strip .dark,.m-hrow .dark{background-image:repeating-linear-gradient(45deg,#0000004d 0 3px,transparent 3px 7px)}
   /* Uge: .m-scroll er det eneste felt, der ruller til siden. Dato og navne bliver stående. */
   #m-week .m-box{padding:7px 0 0;overflow:hidden}
   .m-scroll{overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-left:24px}
@@ -139,6 +137,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .m-day h3{position:sticky;left:0;width:max-content;padding-left:6px}
   .m-hrow{display:flex;gap:1px}
   .m-hrow button{width:46px;padding:0 0 1px}
+  .m-gap{flex:none;width:46px} /* timen er mørk den dag */
   /* Navnene er drejet, så de læses nedefra og op. Drej hvert navn for sig, ellers bytter de plads. */
   .m-names{position:sticky;left:0;z-index:1;flex:none;width:24px;padding:22px 0 3px;display:flex;flex-direction:column;gap:2px;background:var(--card);font-size:11px;font-weight:600;line-height:24px;letter-spacing:-.2px}
   .m-names span{flex:1;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;white-space:nowrap}

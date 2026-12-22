@@ -13,7 +13,8 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Vind **fra havet** (NØ, Ø, SØ, S, SV): rovejr op til **5 m/s**.
 - Vind **fra land** (V, NV, N): rovejr op til **7 m/s**.
 - Op til 1 m/s over grænsen vises som gult "grænsetilfælde". Ret `edgeMargin` til 0, hvis grænsen skal være skarp.
-- Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne (mørke i uge-overblikket).
+- Vindstød, tåge, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne.
+- Uge-overblikket, ugen og timestriben viser kun timer med dagslys, også dem med solopgang og solnedgang (`isLight()` i `js/rules.js`). "Rovejr-timer" tæller kun de viste timer. En mørk time kan stadig vælges på Kort og med tidslinjen på computer.
 - Hver strækning vurderes i 3 punkter; den værste del afgør farven.
 - "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
 - Vandtemperatur og vandstand (prognose og målt nu) står i boksene for strækningerne.
@@ -59,7 +60,7 @@ Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), *
 
 På **Nu** vælges tiden i timestriben: Den ruller til siden gennem hele ugen, et tryk vælger en time, og knappen "Nu" går tilbage til den aktuelle time. Mærket øverst viser den valgte tid og er gult, når det ikke er nu. På **Kort** vælges tiden med ◀ ▶ øverst.
 
-På **Uge** er hver kolonne **én time** (05-22) med Aarhus over Studstrup, og alle ugens dage står under hinanden. Hvert felt viser vind i m/s, sandsynlighed for nedbør i % og mængde i mm på en time. Dagene ruller sammen til siden, mens dato og strækningsnavne bliver stående. Når Uge åbnes, og den valgte tid er ændret, står den valgte time forrest. Ellers bliver ugen stående, hvor den var. Et tryk på en time vælger den og åbner Nu.
+På **Uge** er hver kolonne **én time** med Aarhus over Studstrup, og alle ugens dage står under hinanden. Hvert felt viser vind i m/s, sandsynlighed for nedbør i % og mængde i mm på en time. Dagene ruller sammen til siden, mens dato og strækningsnavne bliver stående. Når Uge åbnes, og den valgte tid er ændret, står den valgte time forrest. Ellers bliver ugen stående, hvor den var. Et tryk på en time vælger den og åbner Nu.
 
 ## Apple Watch
 `scripts/fetch-ur.js` laver `data/ur.json` med én kort tekst pr. time efter samme regler som hjemmesiden. En genvej i appen Genveje slår den aktuelle time op (nøgle `yyyy-MM-dd-HH`, dansk tid) og viser teksten. Filen rækker kun 8 timer frem. Er den ældre, findes timen ikke, og genvejen viser "Forældet" i stedet for en gammel vurdering. Linjen "Vand +43 ↓ 16.00" betyder 43 cm over middelvande og faldende til kl. 16 (⚠️ = lavt vand). Bølger og vandstand fra en DMI-prognose over 7 timer gammel bruges ikke. Linjen "💧87 % · Hentet 11.17" viser den værste nedbør i alle seks punkter i den aktuelle time. Der står mm i stedet for %, når kun mængden giver risiko, og `💧–`, når data mangler. Mangler vinden i ét af en stræknings tre punkter, står der "Mangler data".

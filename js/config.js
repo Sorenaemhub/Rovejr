@@ -24,9 +24,6 @@
        vandstand styres mest af vind og lufttryk. */
     level: { lowCm: -10, highCm: 10 },
 
-    /* Timer på dagen der vises i oversigten (lokal tid) */
-    dayHours: [5, 22],
-
     /* De to strækninger. path = tegnet rute ca. 250 m fra kysten (fra OSM-kystlinjen).
        samples = punkter hvor vejret hentes. wam = koordinat i DMI's bølgemodel (skal være vand).
        waveMark = hvor bølgemærket tegnes på kortet (kun visning, lidt ude på vandet). */
