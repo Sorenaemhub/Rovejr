@@ -84,12 +84,6 @@
     return out;
   }
 
-  /* Vinduet med timer på mobil. prev beholdes, så længe den valgte time {key, hour} er i det. */
-  function hourWindow(prev, sel, h0, h1, size) {
-    if (prev && prev.key === sel.key && sel.hour >= prev.start && sel.hour < prev.start + size) return { key: prev.key, start: prev.start };
-    return { key: sel.key, start: Math.max(h0, Math.min(sel.hour, h1 - size + 1)) };
-  }
-
   /* Nedbør: 'dry' kræver, at både sandsynlighed og mængde er kendt. null = ved ikke. */
   const num = (v) => typeof v === 'number' && !isNaN(v);
   function assessRain(prob, mm, cfg) {
@@ -113,7 +107,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, hourWindow, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

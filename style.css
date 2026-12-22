@@ -89,7 +89,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   :root{--m-go:#15803d;--m-edge:#b45309;--m-nogo:#b91c1c;--m-none:#64748b;--m-bar:calc(57px + env(safe-area-inset-bottom))}
   html{scroll-padding:64px 0 calc(var(--m-bar) + 8px)}
   .m-only{display:block}
-  .m-box:empty,#m-cards:empty,.reco:empty,body:not(.hasdata) #m-route{display:none!important}
+  .m-box:empty,#m-cards:empty,.reco:empty,body:not(.hasdata) #m-route,body:not(.hasdata) #m-when{display:none!important}
   body [data-on]{display:none}
   body[data-tab=nu] [data-on~=nu],body[data-tab=kort] [data-on~=kort],body[data-tab=uge] [data-on~=uge],body[data-tab=mere] [data-on~=mere]{display:block}
   #summary,#heat,.heathint,.sub,#slider,.maphead .when{display:none}
@@ -119,9 +119,15 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   #m-common dt span{white-space:nowrap}
   #m-common dd span{display:inline-block}
   .m-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
-  .m-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:2px}
-  .m-strip button,.m-hrow button{padding:0 1px 1px;border:2px solid transparent;border-radius:6px;background:none;font-size:13px;line-height:18px}
-  .m-strip button{min-width:0}
+  #m-when{margin:0 0 4px}
+  /* Nu: .m-strip ruller til siden. Datoen er fastholdt inde i sin egen dag. */
+  .m-strip{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain}
+  .m-sday h3{position:sticky;left:0;width:max-content}
+  .m-cells{display:flex;gap:2px}
+  .m-now{min-height:28px;padding:0 10px;line-height:26px;position:relative;z-index:1}
+  .m-now::after{content:'';position:absolute;inset:-9px 0} /* trykfeltet er 44 punkter højt */
+  .m-strip button,.m-hrow button{padding:0 1px 1px;border:2px solid transparent;border-radius:6px;background:none;font-size:13px;line-height:18px;flex:none;width:44px}
+  .m-strip button:focus-visible,.m-hrow button:focus-visible{outline-offset:-3px}
   .m-strip span,.m-hrow button span{display:block;border-radius:4px;overflow:hidden;margin-top:2px}
   .m-strip i,.m-hrow i,.m-hrow small{display:block}
   .wind{color:#fff;font-weight:700;background-color:var(--m-c)}
@@ -136,8 +142,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .m-day{width:max-content;padding-bottom:8px}
   .m-day h3{position:sticky;left:0;width:max-content;padding-left:6px}
   .m-hrow{display:flex;gap:1px}
-  .m-hrow button{flex:none;width:44px;padding:0 0 1px}
-  .m-hrow button:focus-visible{outline-offset:-3px}
+  .m-hrow button{padding:0 0 1px}
   .m-names{position:sticky;left:0;z-index:1;flex:none;width:64px;padding:20px 0 3px 6px;display:flex;flex-direction:column;background:var(--card);font-size:12px;font-weight:600;letter-spacing:-.2px}
   .m-names span{flex:1;display:flex;align-items:center}
   .m-hrow .wind{font-size:16px;line-height:22px}
@@ -165,6 +170,4 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .timebar{gap:3px;padding:3px 2px}
   .timebar button{padding:0}
   .timelabel{font-size:13px}
-  .m-strip button{padding:0 0 1px}
-  .m-strip .rain{font-size:10px;letter-spacing:-.4px}
 }

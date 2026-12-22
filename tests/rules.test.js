@@ -79,15 +79,6 @@ assert.deepStrictEqual(N([0, 1, 0, 1, 0, 1, 0, 1, 0], 0), { high: null, low: nul
 assert.deepStrictEqual(N([0, 2, 4, 6, 8, 10, 12, 14, 16], 0), { high: null, low: null });  // kun stigende
 assert.deepStrictEqual(N([0, null, 10, null, 0, -8, 0, 6, 2], 0).high, { t: 2, cm: 10 });  // huller i data
 
-// Mobil: hvilke 8 timer vises på fanen Nu
-const win = (prev, key, hour) => R.hourWindow(prev, { key, hour }, 5, 22, 8);
-assert.deepStrictEqual(win(null, 'd1', 10), { key: 'd1', start: 10 });
-assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 17), { key: 'd1', start: 10 });  // sidste synlige time: står stille
-assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 18), { key: 'd1', start: 15 });  // uden for vinduet
-assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 9), { key: 'd1', start: 9 });
-assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd2', 12), { key: 'd2', start: 12 });  // ny dag
-assert.deepStrictEqual(win(null, 'd1', 2), { key: 'd1', start: 5 });       // før dagens første time
-assert.deepStrictEqual(win(null, 'd1', 23), { key: 'd1', start: 15 });     // efter dagens sidste time
 // Nedbør: tørt kræver, at både sandsynlighed og mængde er kendt
 const rain = (p, mm) => { const r = R.assessRain(p, mm, cfg.rain); return r && r.status; };
 assert.strictEqual(rain(0, 0), 'dry');
