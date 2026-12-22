@@ -21,15 +21,6 @@ function assess(points, i, rules) {
   return all.length && all.every(Boolean) ? all.reduce((a, b) => R.worse(a, b)) : null;
 }
 
-/* Vandstand på én linje: "Vand +43 ↓ 16.00" = 43 cm over middel, falder indtil kl. 16 */
-function water(dk, t, cfg, clock) {
-  const i = dk ? dk.t.indexOf(t) : -1, lv = i < 0 ? null : R.levelClass(dk.levelCm[i], cfg.level);
-  if (!lv) return 'Vand: mangler';
-  const cm = Math.round(dk.levelCm[i]), { high, low } = R.nextTides(dk.t, dk.levelCm, t);
-  const up = high && (!low || high.t < low.t), next = up ? high : low;
-  return `${lv.key === 'low' ? '⚠️ ' : ''}Vand ${cm > 0 ? '+' : ''}${cm}${next ? ` ${up ? '↑' : '↓'} ${clock.format(next.t * 1000)}` : ' cm'}`;
-}
-
 /* Værste nedbør i alle punkter. mm vises, når kun mængden udløser "risiko". */
 function rainText(r, cfg) {
   if (!r) return '💧–';
@@ -63,7 +54,7 @@ function build(om, edr, cfg, now) {
       lines.push(`${s ? ICON[s.status] : '⚪'} ${name}`);
       lines.push(s ? `${n1(s.speed)} m/s ${s.dir} (${n1(s.gust)})${s.gustWarn ? ' ⚠️' : ''}` : 'Mangler data');   // vindstød i parentes
     });
-    lines.push(water((fresh(t) || {}).dkss, t, cfg, clock));
+    lines.push(R.waterShort((fresh(t) || {}).dkss, t, cfg.level, clock));
     lines.push(`${rainText(R.rainAt(om, i, cfg.rain), cfg.rain)} · Hentet ${clock.format(now)}`);   // før vejret, så den kan ses uden at rulle
     if (weather.aarhus === weather.studstrup) lines.push(weather.aarhus);
     else keys.forEach((k) => lines.push(`${cfg.stretches[k].short}: ${weather[k]}`));

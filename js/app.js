@@ -189,7 +189,7 @@
   }
 
   /* ---------- kort ---------- */
-  const M = { map: null, lines: {}, marks: [], level: null, wind: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
+  const M = { map: null, lines: {}, marks: [], info: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
   function initMap() {
     if (M.inited) return; M.inited = true;
     if (!window.L) { $('map').innerHTML = '<p style="padding:12px">Kortet kunne ikke hentes (Leaflet).</p>'; return; }
@@ -207,18 +207,17 @@
     });
     L.circleMarker([C.marina.lat, C.marina.lon], { radius: 8, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1 })
       .bindTooltip(C.marina.name, { permanent: true, direction: 'left', offset: [-8, 0] }).addTo(M.map);
-    const wind = L.control({ position: 'topright' });
-    wind.onAdd = () => (M.wind = L.DomUtil.create('div', 'windbox'));
-    wind.addTo(M.map);
-    const ctl = L.control({ position: 'bottomright' });
-    ctl.onAdd = () => (M.level = L.DomUtil.create('div', 'levelbox'));
-    ctl.addTo(M.map);
+    const info = L.control({ position: 'topright' });
+    info.onAdd = () => (M.info = L.DomUtil.create('div', 'mapinfo'));
+    info.addTo(M.map);
     M.bounds = all; fitMap();
     M.map.on('movestart zoomstart', () => { if (!M.fitting) M.touched = true; });
   }
   function fitMap() {
     M.fitting = true;
-    M.map.fitBounds(M.bounds, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85], animate: false }); // plads til vandstandsboksen
+    /* 128 = plads til boksen øverst: afstand til kanten (10), fire linjer (84) og en vindspids (34) */
+    const pad = mobile() ? { paddingTopLeft: [30, 128], paddingBottomRight: [30, 50] } : { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85] };
+    M.map.fitBounds(M.bounds, { ...pad, animate: false });
     M.fitting = false;
   }
   /* Kortfeltet har fået ny størrelse eller er blevet synligt. På mobil vises hele ruten, indtil brugeren selv flytter kortet. */
@@ -240,20 +239,17 @@
     if (!$('map').offsetWidth) return; // Leaflet kan ikke måle et skjult felt
     initMap(); if (!M.map) return;
     M.marks.forEach((m) => m.remove()); M.marks = [];
-    const dirs = new Set();
     KEYS.forEach((k) => {
       const s = stretchAt(k, S.sel);
       M.lines[k].bindTooltip(`${C.stretches[k].name}: ${s.assess ? R.STATUS_TEXT[s.assess.status] : 'ingen data'}`, { sticky: true });
       C.stretches[k].samples.forEach((p, n) => {
         const a = s.pts[n]; if (!a) return;
         const H = S.om[PT[k][n]].hourly, deg = H.wind_direction_10m[S.sel];
-        dirs.add(a.dirFull);
         M.marks.push(...windMark(p, a, deg));
       });
       if (s.wave) M.marks.push(waveMark(k, s.wave));
     });
-    M.wind.textContent = dirs.size ? 'Vind fra ' + [...dirs].join(' og ') : 'Ingen vinddata';
-    renderMapLevel();
+    renderMapInfo();
   }
   /* Spids og ring er to mærker, så en spids aldrig dækker tallet i nabomærket. */
   function windMark(p, a, deg) {
@@ -274,15 +270,24 @@
     return L.marker(C.stretches[k].waveMark, { icon: L.divIcon({ className: '', html, iconSize: [0, 0] }), alt: tip, keyboard: false })
       .bindTooltip(tip, { offset: [45, -14], direction: 'top' }).addTo(M.map);
   }
-  /* Vandstand gælder hele området og vises derfor som én boks i kortets hjørne. */
-  function renderMapLevel() {
-    const epoch = S.hours[S.sel], obs = S.sea && S.sea.latest;
-    let cm = waterAt(epoch).levelCm, src = 'prognose';
-    if (cm == null && S.sel === S.nowIdx && obs && Math.abs(Date.now() / 1000 - obs.t) < 3 * 3600) { cm = Math.round(obs.cm); src = `målt ${fHM.format(obs.t * 1000)}`; }
-    const lv = R.levelClass(cm, C.level);
-    let html = lv ? `<div class="lv ${lv.key}"><b>${lv.label} ${cmText(cm)}</b> <small>${src}</small></div>` : '<div class="lv">Vandstand ikke tilgængelig</div>';
-    html += tidesAfter(epoch).map((x) => `<div>${x.icon} ${x.name[0].toUpperCase() + x.name.slice(1)} ${clock(x.t)} <small>(${cmText(x.cm)})</small></div>`).join('');
-    M.level.innerHTML = html;
+  /* Boksen på kortet: vejr, værste nedbør på de to strækninger og vandstand. Er vejret forskelligt, vises begge. */
+  function renderMapInfo() {
+    const st = KEYS.map((k) => stretchAt(k, S.sel)), sky = st.map((s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C`);
+    const lines = sky[0] === sky[1] ? [sky[0]] : KEYS.map((k, n) => `${C.stretches[k].short} ${sky[n]}`);
+    lines.push(`Nedbør ${mapRain(st.map((s) => s.rain))}`, mapWater());
+    M.info.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
+  }
+  function mapRain(rain) {
+    const worst = R.worstRain(rain); if (!worst) return `${rainKey('none', '–')} mangler`;
+    const mm = rain.map((r) => (r ? r.mm : null)), known = mm.every((v) => v != null); // Math.max(null, null) er 0 og må ikke ligne tørvejr
+    return `${rainKey(worst.status, pct(worst) + (worst.prob == null ? '' : ' %'))} ${known ? `${n1(mm[0]) === n1(mm[1]) ? '' : 'op til '}${n1(Math.max(...mm))} mm` : '– mm'}`;
+  }
+  /* Mangler prognosen for den aktuelle time, vises en måling under 3 timer gammel */
+  function mapWater() {
+    const t = S.hours[S.sel], obs = S.sea && S.sea.latest;
+    if (waterAt(t).levelCm == null && S.sel === S.nowIdx && obs && Math.abs(Date.now() / 1000 - obs.t) < 3 * 3600)
+      return `${R.waterShort({ t: [t], levelCm: [obs.cm] }, t, C.level, fHM)} målt ${fHM.format(obs.t * 1000)}`;
+    return R.waterShort(S.edr && S.edr.dkss, t, C.level, fHM);
   }
 
   /* ---------- uge-overblik ---------- */

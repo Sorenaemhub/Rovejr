@@ -87,6 +87,17 @@ assert.deepStrictEqual(N([0, 1, 0, 1, 0, 1, 0, 1, 0], 0), { high: null, low: nul
 assert.deepStrictEqual(N([0, 2, 4, 6, 8, 10, 12, 14, 16], 0), { high: null, low: null });  // kun stigende
 assert.deepStrictEqual(N([0, null, 10, null, 0, -8, 0, 6, 2], 0).high, { t: 2, cm: 10 });  // huller i data
 
+// Vandstand i kort form. Timerne 0, 3600, … er kl. 00.00, 01.00, … i UTC
+const utc = new Intl.DateTimeFormat('da-DK', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const short = (levels, n) => R.waterShort({ t: levels.map((_, i) => i * 3600), levelCm: levels }, n * 3600, cfg.level, utc);
+const tide = [43, 30, 10, -5, -10, -15, -10, -5, 0];
+assert.strictEqual(short(tide, 0), 'Vand +43 ↓ 05.00');
+assert.strictEqual(short(tide, 4), '⚠️ Vand -10 ↓ 05.00');
+assert.strictEqual(short(tide, 5), '⚠️ Vand -15 cm');
+assert.strictEqual(short([0, 0, 0], 1), 'Vand 0 cm');
+assert.strictEqual(short([null, 5], 0), 'Vand: mangler');
+assert.strictEqual(R.waterShort(null, 0, cfg.level, utc), 'Vand: mangler');
+
 // Nedbør: tørt kræver, at både sandsynlighed og mængde er kendt
 const rain = (p, mm) => { const r = R.assessRain(p, mm, cfg.rain); return r && r.status; };
 assert.strictEqual(rain(0, 0), 'dry');

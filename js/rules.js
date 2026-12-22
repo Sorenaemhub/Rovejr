@@ -93,6 +93,16 @@
     return out;
   }
 
+  /* Vandstand i kort form til kortet, siden og Apple Watch: "Vand +43 ↓ 16.00" = 43 cm over middelvande, falder til kl. 16.
+     dk = { t, levelCm }, cfg = grænserne i C.level, clock = Intl.DateTimeFormat til klokkeslæt */
+  function waterShort(dk, t, cfg, clock) {
+    const i = dk ? dk.t.indexOf(t) : -1, lv = i < 0 ? null : levelClass(dk.levelCm[i], cfg);
+    if (!lv) return 'Vand: mangler';
+    const cm = Math.round(dk.levelCm[i]), { high, low } = nextTides(dk.t, dk.levelCm, t);
+    const up = high && (!low || high.t < low.t), next = up ? high : low;
+    return `${lv.key === 'low' ? '⚠️ ' : ''}Vand ${cm > 0 ? '+' : ''}${cm}${next ? ` ${up ? '↑' : '↓'} ${clock.format(next.t * 1000)}` : ' cm'}`;
+  }
+
   /* Nedbør: 'dry' kræver, at både sandsynlighed og mængde er kendt. null = ved ikke. */
   const num = (v) => typeof v === 'number' && !isNaN(v);
   function assessRain(prob, mm, cfg) {
@@ -116,7 +126,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, levelClass, nextTides, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

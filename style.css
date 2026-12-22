@@ -46,14 +46,11 @@ dt{color:var(--mute)}dd{margin:0}
 .dot.go{background:var(--go)}.dot.edge{background:var(--edge)}.dot.nogo{background:var(--nogo)}
 .windtip svg,.windring svg{display:block;width:72px;height:72px}
 .windring text{font:700 13.5px system-ui;fill:#111}
-.windbox{background:#fff;color:#111;border-radius:8px;padding:4px 10px;box-shadow:0 1px 5px #0006;font:600 13px/1.5 system-ui}
+.mapinfo{background:#fff;color:#111;border-radius:8px;padding:4px 10px;box-shadow:0 1px 5px #0006;font:600 13px/19px system-ui;white-space:nowrap}
 .wavemark{position:absolute;transform:translate(0,-50%);display:flex;align-items:center;gap:4px;width:max-content;background:#eaf3ff;border:2px solid #1f6feb;border-radius:999px;padding:2px 5px;box-shadow:0 1px 4px #0006;font:700 12px system-ui;color:#0b1f33}
 .wavemark.approx{border-style:dashed}
 .waveicon{width:34px;height:22px;flex:none;fill:none;stroke:#1f6feb;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .legend .waveicon{width:25px;height:16px;vertical-align:-3px}
-.levelbox{background:#fff;color:#111;border-radius:8px;border-left:5px solid var(--none);padding:6px 10px;box-shadow:0 1px 5px #0006;font:12px/1.5 system-ui}
-.levelbox:has(.low){border-left-color:#dc2626}.levelbox:has(.high){border-left-color:#1f6feb}.levelbox:has(.normal){border-left-color:#16a34a}
-.levelbox .lv b{font-size:13px}.levelbox small{color:#5a6b78}
 .endlabel{position:absolute;right:38px;transform:translateY(-50%);background:#fff;border:1px solid #0004;border-radius:6px;padding:1px 6px;font:600 12px system-ui;color:#111;white-space:nowrap}
 .endlabel.right{right:auto;left:38px}
 .heat{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -154,7 +151,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .maphead h2{margin:0}
   #map{flex:1 0 300px;height:auto}
   #map .leaflet-bar a{width:44px;height:44px;line-height:44px}
-  .levelbox small{font-size:12px}
   .legend{display:none;margin:6px 0 0}
   .showlegend .legend{display:block}
   #m-tabs{position:fixed;left:0;right:0;bottom:0;z-index:1200;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
