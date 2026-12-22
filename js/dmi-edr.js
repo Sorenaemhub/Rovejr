@@ -9,21 +9,24 @@
       `&parameter-name=${params.join(',')}&f=GeoJSON`;
   }
 
+  /* status er enten HTTP-koden eller en tekst, når svaret aldrig kom hele vejen */
   async function getJson(url, o) {
-    const { fetchFn = fetch, retries = 5, waitMs = 12000, sleepFn = sleep, onWait } = o || {};
-    let lastStatus = 0;
+    const { fetchFn = fetch, retries = 5, waitMs = 12000, timeoutMs = 20000, sleepFn = sleep, onWait } = o || {};
+    let status;
     for (let i = 0; i <= retries; i++) {
-      const r = await fetchFn(url);
-      if (r.ok) return r.json();
-      lastStatus = r.status;
-      if ((r.status === 429 || r.status >= 500) && i < retries) {
-        if (onWait) onWait(i + 1, r.status);
-        await sleepFn(waitMs);
-        continue;
-      }
-      break;
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
+      try {
+        const r = await fetchFn(url, { signal: ctl.signal });
+        if (r.ok) return await r.json(); // await, så tidsgrænsen også gælder indholdet
+        status = r.status;
+      } catch (e) { status = ctl.signal.aborted ? 'ikke i tide' : 'med netværksfejl'; }
+      finally { clearTimeout(timer); }
+      const again = typeof status === 'string' || status === 429 || status >= 500;
+      if (!again || i === retries) break;
+      if (onWait) onWait(i + 1, status);
+      await sleepFn(waitMs);
     }
-    throw new Error('DMI EDR svarede ' + lastStatus);
+    throw new Error('DMI EDR svarede ' + status);
   }
 
   /* GeoJSON (en feature pr. tidsskridt) -> { t:[epoch-sekunder], <param>:[tal|null] } */

@@ -21,6 +21,20 @@ const dkGeo = { features: [feature('2026-12-17T06:00:00.000Z', { 'sea-mean-devia
   await assert.rejects(Edr.getJson('x', { fetchFn: async () => ({ ok: false, status: 429 }), sleepFn: async () => {}, retries: 2 }), /429/);
   await assert.rejects(Edr.getJson('x', { fetchFn: async () => ({ ok: false, status: 404 }), sleepFn: async () => {} }), /404/);
 
+  // Tidsgrænse: et kald, der aldrig svarer, eller som går i stå undervejs, afbrydes og prøves igen
+  const quick = { timeoutMs: 20, sleepFn: async () => {} };
+  const hang = (signal) => new Promise((_, no) => signal.addEventListener('abort', () => no(new Error('afbrudt'))));
+  let tries = 0;
+  await assert.rejects(Edr.getJson('x', { ...quick, retries: 2, fetchFn: (u, { signal }) => { tries++; return hang(signal); } }), /svarede ikke i tide/);
+  assert.strictEqual(tries, 3);
+  tries = 0;
+  const stall = async (u, { signal }) => ({ ok: true, json: () => (++tries === 1 ? hang(signal) : Promise.resolve({ ok: 2 })) });
+  assert.strictEqual((await Edr.getJson('x', { ...quick, fetchFn: stall })).ok, 2);
+  assert.strictEqual(tries, 2);
+  // Netværksfejl
+  const down = async () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(Edr.getJson('x', { ...quick, retries: 0, fetchFn: down }), /svarede med netværksfejl/);
+
   // fetchEdr samler bølger for begge strækninger + vandstand (m -> cm)
   const urls = [];
   const fetchFn = async (u) => { urls.push(u); return { ok: true, json: async () => (u.includes('wam_dw') ? wamGeo : dkGeo) }; };

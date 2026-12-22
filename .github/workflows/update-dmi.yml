@@ -11,16 +11,22 @@ on:
         type: choice
         options: ['nej', 'ja']
         default: 'nej'
-permissions:
-  contents: write
-  pages: write
+# Hvert job får kun de rettigheder, det bruger
+permissions: {}
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Kun her og ikke på hele workflowet: ellers spærrer kørslen, der venter en time i "naeste", for alle andre.
+    concurrency: { group: opdater-data, cancel-in-progress: false }
+    permissions:
+      contents: write
+      pages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+      # Låst til et commit-id, så koden ikke kan skiftes ud. Dependabot foreslår nye udgaver.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
       - name: Er prognosen over 2,5 time gammel?
         id: alder
         run: |
@@ -46,6 +52,7 @@ jobs:
           git add data
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Opdater DMI-prognoser"
+          git pull --rebase # main kan være flyttet, mens jobbet kørte
           git push
           echo "aendret=ja" >> "$GITHUB_OUTPUT"
       # Commits fra en workflow starter ikke selv en ny udgivelse af GitHub Pages.
@@ -60,6 +67,7 @@ jobs:
     needs: update
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: vent-en-time
     permissions:
       actions: write
