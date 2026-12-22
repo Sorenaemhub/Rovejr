@@ -84,19 +84,6 @@
     return out;
   }
 
-  /* Dagens timer delt i blokke: [[første, sidste], …]. Sidste blok kan være kortere. */
-  function dayBlocks(h0, h1, size) {
-    const out = [];
-    for (let h = h0; h <= h1; h += size) out.push([h, Math.min(h + size - 1, h1)]);
-    return out;
-  }
-
-  /* Værste vurdering i en blok. Mangler en time, kendes blokken kun, hvis en anden time er rød. */
-  function worstOfHours(list) {
-    const w = list.reduce((a, b) => worse(a, b), null);
-    return w && (w.status === 'nogo' || list.every(Boolean)) ? w : null;
-  }
-
   /* Vinduet med timer på mobil. prev beholdes, så længe den valgte time {key, hour} er i det. */
   function hourWindow(prev, sel, h0, h1, size) {
     if (prev && prev.key === sel.key && sel.hour >= prev.start && sel.hour < prev.start + size) return { key: prev.key, start: prev.start };
@@ -126,7 +113,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, dayBlocks, worstOfHours, hourWindow, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, hourWindow, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

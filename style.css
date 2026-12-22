@@ -120,25 +120,28 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   #m-common dd span{display:inline-block}
   .m-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
   .m-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:2px}
-  .m-strip button{min-width:0;padding:0 1px 1px;border:2px solid transparent;border-radius:6px;background:none;font-size:13px;line-height:18px}
-  .m-strip span{display:block;border-radius:4px;overflow:hidden;margin-top:2px}
-  .m-strip i,.m-grid i{display:block}
+  .m-strip button,.m-hrow button{padding:0 1px 1px;border:2px solid transparent;border-radius:6px;background:none;font-size:13px;line-height:18px}
+  .m-strip button{min-width:0}
+  .m-strip span,.m-hrow button span{display:block;border-radius:4px;overflow:hidden;margin-top:2px}
+  .m-strip i,.m-hrow i,.m-hrow small{display:block}
   .wind{color:#fff;font-weight:700;background-color:var(--m-c)}
   .m-strip .wind{line-height:20px}
   .m-strip .rain{font-size:11px;font-weight:600;line-height:17px;letter-spacing:-.3px}
-  .m-strip .sel,.m-grid .sel{border-color:var(--sel)}
-  .m-strip .past span,.m-grid .past{filter:saturate(.25)}
-  .m-strip .dark,.m-grid .dark{background-image:repeating-linear-gradient(45deg,#0000004d 0 3px,transparent 3px 7px)}
-  .m-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
-  .m-seg button{font-weight:600}
-  .m-seg [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-  .m-grid{display:grid;grid-template-columns:36px repeat(6,minmax(0,1fr));gap:3px;align-items:center;font-size:12px;line-height:1.2;margin-bottom:6px}
-  .m-grid>.m-mute{text-align:center;white-space:nowrap;letter-spacing:-.3px}
-  .m-grid button{min-width:0;padding:0;border:2px solid transparent;border-radius:6px;background:none;overflow:hidden;position:relative;font-size:14px;line-height:22px}
-  .m-grid .rain{font-size:12px;font-weight:600;line-height:18px}
-  .m-grid .sel::after{content:'';position:absolute;inset:0;box-shadow:0 0 0 1px var(--card) inset}
-  .m-detail{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:2px 0 5px}
-  .m-detail .wind{font-size:13px;line-height:1.35}
+  .m-strip .sel,.m-hrow .sel{border-color:var(--sel)}
+  .m-strip .past span,.m-hrow .past span{filter:saturate(.25)}
+  .m-strip .dark,.m-hrow .dark{background-image:repeating-linear-gradient(45deg,#0000004d 0 3px,transparent 3px 7px)}
+  /* Uge: .m-scroll er det eneste felt, der ruller til siden. Dato og navne bliver stående. */
+  #m-week .m-box{padding:7px 0 0;overflow:hidden}
+  .m-scroll{overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-left:64px}
+  .m-day{width:max-content;padding-bottom:8px}
+  .m-day h3{position:sticky;left:0;width:max-content;padding-left:6px}
+  .m-hrow{display:flex;gap:1px}
+  .m-hrow button{flex:none;width:44px;padding:0 0 1px}
+  .m-hrow button:focus-visible{outline-offset:-3px}
+  .m-names{position:sticky;left:0;z-index:1;flex:none;width:64px;padding:20px 0 3px 6px;display:flex;flex-direction:column;background:var(--card);font-size:12px;font-weight:600;letter-spacing:-.2px}
+  .m-names span{flex:1;display:flex;align-items:center}
+  .m-hrow .wind{font-size:16px;line-height:22px}
+  .m-hrow .rain,.m-hrow small{font-size:12px;font-weight:600;line-height:16px}
   body[data-tab=kort]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   body[data-tab=kort] main{flex:1;display:flex;flex-direction:column;width:100%}
   body[data-tab=kort] .mapwrap{flex:1;display:flex;flex-direction:column}

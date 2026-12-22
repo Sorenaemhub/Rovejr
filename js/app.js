@@ -104,8 +104,8 @@
   const pct = (r) => (r && r.prob != null ? n0(r.prob) : '–');
   const mmText = (r) => (r.mm == null ? '–' : `${n1(r.mm)} mm`);
   const rainText = (r) => (r ? `${R.RAIN_TEXT[r.status]} · ${pct(r)}${r.prob == null ? '' : ' %'} · ${mmText(r)}` : 'mangler');
-  /* Felt i to dele: vind øverst, nedbør nederst. unit = '%' på mobil, tom på computer */
-  const rainPart = (r, unit, mm) => `<i class="rain ${r ? r.status : 'none'}">${pct(r)}${r && r.prob != null ? unit : ''}${mm && r ? ` · ${mmText(r)}` : ''}</i>`;
+  /* Felt i to dele: vind øverst, nedbør nederst. unit = '%' på mobil, tom på computer. mm = vis også mængden på sin egen linje */
+  const rainPart = (r, unit, mm) => `<i class="rain ${r ? r.status : 'none'}">${pct(r)}${r && r.prob != null ? unit : ''}${mm ? `<small>${n1(r && r.mm)}</small>` : ''}</i>`;
   const windPart = (cls, dark, text) => `<i class="wind ${cls}${dark ? ' dark' : ''}">${text}</i>`;
   const RAIN_KEYS = () => Object.keys(R.RAIN_TEXT).map((k) => rainKey(k, R.RAIN_TEXT[k])).join(' ');
   const rainKey = (key, text) => `<span class="rain ${key}">${text}</span>`;
@@ -378,10 +378,12 @@
   const MQ = window.matchMedia('(max-width: 699px)'); // samme brudpunkt som i style.css
   const mobile = () => MQ.matches;
   const TABS = ['nu', 'kort', 'uge', 'mere'];
-  const V = { tab: 'nu', stretch: 'aarhus', open: null, win: null }; // open = 'dag|første time'
+  /* win = timerne på Nu, weekX = ugens vandrette placering, weekSel = den 'dag|time', ugen sidst blev stillet efter */
+  const V = { tab: 'nu', win: null, weekX: 0, weekSel: null };
   function setTab() {
     const h = location.hash.slice(1), tab = TABS.includes(h) ? h : 'nu';
     if (tab === V.tab) return;
+    keepWeek();
     V.tab = document.body.dataset.tab = tab;
     document.querySelectorAll('#m-tabs a').forEach((a) => {
       if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -389,11 +391,12 @@
     if (!mobile()) return;
     window.scrollTo(0, 0);
     if (tab === 'kort' && S.om) { renderMap(); sizeMap(); }
+    if (tab === 'uge') openWeek();
   }
   function layout() { // ved start og når bredden krydser brudpunktet
     history.scrollRestoration = mobile() ? 'manual' : 'auto';
     if (!S.om) return;
-    renderControls(); renderMobile(); renderMap(); sizeMap();
+    placeWeek(); renderControls(); renderMobile(); renderMap(); sizeMap();
   }
   /* Tegner en liste igen og bevarer fokus på det samme felt (data-f) */
   function draw(id, html) {
@@ -437,42 +440,62 @@
     draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Nedbør</dt><dd>${both((s) => rainText(s.rain))}</dd><dt>Vand</dt><dd>${w.temp}</dd>
       <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
   }
+  /* Én time som knap: klokkeslæt, Aarhus og Studstrup. day = dato i oplæsningen, mm = vis også nedbørsmængden */
+  function hourCell(key, hour, day, mm) {
+    const i = hourAt(key, hour), st = KEYS.map((k) => (i < 0 ? null : stretchAt(k, i)));
+    const label = `${day ? day + ' ' : ''}kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}, nedbør: ${rainText(st[x] && st[x].rain)}`).join('. ');
+    return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
+      st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), s && !s.isDay, mSign(a) + n0(a && a.speed))}${rainPart(s && s.rain, '%', mm)}</span>`; }).join('') + '</button>';
+  }
   function renderMHours() {
     const [h0, h1] = C.dayHours, size = 8;
     V.win = R.hourWindow(V.win, S.meta[S.sel], h0, h1, size);
-    const cells = Array.from({ length: size }, (_, n) => {
-      const hour = V.win.start + n, i = hourAt(V.win.key, hour);
-      const st = KEYS.map((k) => (i < 0 ? null : stretchAt(k, i)));
-      const label = `kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}, nedbør: ${rainText(st[x] && st[x].rain)}`).join('. ');
-      return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${V.win.key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
-        st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), s && !s.isDay, mSign(a) + n0(a && a.speed))}${rainPart(s && s.rain, '%')}</span>`; }).join('') + '</button>';
-    });
+    const cells = Array.from({ length: size }, (_, n) => hourCell(V.win.key, V.win.start + n));
     const first = hourAt(V.win.key, V.win.start);
     draw('m-hours', `<div class="m-row"><h3>${first < 0 ? '' : fDay.format(S.hours[first] * 1000)}</h3><span class="m-mute">Aarhus over Studstrup · m/s og nedbør</span></div><div class="m-strip">${cells.join('')}</div>`);
   }
+  /* Ugen: én række pr. dag. Alle dage ligger i samme felt (.m-scroll), så de ruller sammen til siden. */
   function renderMWeek() {
-    const [h0, h1] = C.dayHours, blocks = R.dayBlocks(h0, h1, 3), k = V.stretch, name = C.stretches[k].short;
-    const days = [...new Set(S.meta.map((m) => m.key))];
-    const seg = KEYS.map((x) => `<button type="button" data-stretch="${x}" data-f="${x}" aria-pressed="${x === k}">${C.stretches[x].short}</button>`).join('');
-    const rows = days.map((key) => {
-      const day = fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000), [wd, date] = day.split(' ');
-      let detail = '';
-      const cells = blocks.map(([a, b]) => {
-        const id = `${key}|${a}`, open = V.open === id, idx = Array.from({ length: b - a + 1 }, (_, n) => hourAt(key, a + n));
-        const st = idx.map((i) => (i < 0 ? null : stretchAt(k, i))), worst = R.worstOfHours(st.map((s) => s && s.assess)), wet = R.worstRain(st.map((s) => s && s.rain));
-        const cls = [idx.includes(S.sel) && 'sel', idx.every((i) => i < 0 || isPast(i)) && 'past'].filter(Boolean).join(' ');
-        const label = `${name} ${day} kl. ${pad2(a)}–${pad2(b)}: ${worst ? `${R.STATUS_TEXT[worst.status]}, værst ${n1(worst.speed)} m/s` : 'Mangler data'}, nedbør: ${rainText(wet)}`;
-        if (open) detail = `<div class="m-detail">${idx.map((i, n) => {
-          const s = st[n], v = s && s.assess;
-          return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|t${a + n}" aria-label="${name} ${day} kl. ${pad2(a + n)}: ${mText(v)}, nedbør: ${rainText(s && s.rain)}"${i < 0 ? ' disabled' : ''}>${windPart(mClass(v), s && !s.isDay, `kl. ${pad2(a + n)}<br>${v ? `${mSign(v)} ${n1(v.speed)} m/s` : '–'}`)}${rainPart(s && s.rain, '%', true)}</button>`;
-        }).join('')}</div>`;
-        return `<button type="button" class="${cls}" data-block="${id}" data-f="${id}" aria-expanded="${open}" aria-label="${label}">${windPart(mClass(worst), st.every((s) => s && !s.isDay), mSign(worst) + n0(worst && worst.speed))}${rainPart(wet, '%')}</button>`;
-      }).join('');
-      return `<b>${wd}<br>${date}</b>${cells}${detail}`;
+    const [h0, h1] = C.dayHours, hours = Array.from({ length: h1 - h0 + 1 }, (_, n) => h0 + n);
+    const names = `<div class="m-names" aria-hidden="true">${KEYS.map((k) => `<span>${C.stretches[k].short}</span>`).join('')}</div>`;
+    const days = [...new Set(S.meta.map((m) => m.key))].map((key) => {
+      const day = fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000);
+      return `<div class="m-day" data-day="${key}"><h3>${day}</h3><div class="m-hrow">${names}${hours.map((h) => hourCell(key, h, day, true)).join('')}</div></div>`;
     }).join('');
-    draw('m-week', `<div class="m-seg" role="group" aria-label="Strækning">${seg}</div>
-      <div class="m-box"><div class="m-grid"><span></span>${blocks.map(([a, b]) => `<span class="m-mute">${pad2(a)}–${pad2(b)}</span>`).join('')}${rows}</div>
-      <p class="m-mute"><b>Øverst vind</b> i m/s: ! = grænsetilfælde, ✕ = ikke rovejr, skraveret = mørkt.<br><b>Nederst nedbør</b> (sandsynlighed): ${RAIN_KEYS()} ${rainKey('none', '–')} mangler. Blokken viser den værste vind og den værste nedbør, også når det er to forskellige timer. Tryk for at se timerne.</p></div>`);
+    keepWeek(); // lige før tegningen, for scroll-hændelsen kan være på vej
+    draw('m-week', `<p class="m-mute">Hvert felt viser <b>vind</b> i m/s og <b>nedbør</b>: sandsynlighed i % og mængde i mm på en time. Rul til siden for at se flere timer, og tryk på en time for at vælge den.</p>
+      <div class="m-box"><div class="m-scroll">${days}</div></div>
+      <p class="m-mute"><b>Vind:</b> ! = grænsetilfælde, ✕ = ikke rovejr, skraveret = mørkt.<br><b>Nedbør:</b> ${RAIN_KEYS()} ${rainKey('none', '–')} mangler.</p>`);
+    if (V.weekSel) placeWeek(); else openWeek();
+  }
+  /* Et nyt eller skjult felt har glemt sin placering. Sæt den gemte igen. */
+  function placeWeek() {
+    const box = document.querySelector('.m-scroll');
+    if (box && box.offsetWidth) box.scrollLeft = V.weekX;
+  }
+  function keepWeek() {
+    const box = document.querySelector('.m-scroll');
+    if (box && box.offsetWidth) V.weekX = box.scrollLeft;
+  }
+  /* Tastatur: browseren lader et felt, der kun lige kan ses, stå halvt skjult. Rul det helt frem. */
+  function showFocus(e) {
+    const c = e.target, box = c.closest('.m-scroll'); if (!box || !c.matches(':focus-visible')) return;
+    const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(), names = c.parentNode.querySelector('.m-names');
+    const left = names ? names.getBoundingClientRect().right : b.left;
+    if (r.left < left) box.scrollLeft += r.left - left; else if (r.right > b.right) box.scrollLeft += r.right - b.right;
+  }
+  /* Uge åbnes: den valgte time stilles forrest, hvis den er ændret siden sidst, og den valgte dag rulles frem. */
+  function openWeek() {
+    const box = document.querySelector('.m-scroll'); if (!box || !box.offsetWidth) return;
+    const m = S.meta[S.sel], id = `${m.key}|${m.hour}`, day = box.querySelector(`[data-day="${m.key}"]`);
+    placeWeek();
+    if (id !== V.weekSel) {
+      const [h0, h1] = C.dayHours, cell = day.querySelector(`[data-f="${m.key}|${Math.max(h0, Math.min(m.hour, h1))}"]`);
+      box.scrollLeft += cell.getBoundingClientRect().left - day.querySelector('.m-names').getBoundingClientRect().right;
+      V.weekSel = id; V.weekX = box.scrollLeft;
+    }
+    const r = day.getBoundingClientRect(), over = r.bottom + 8 - $('m-tabs').getBoundingClientRect().top;
+    if (over > 0) window.scrollBy(0, Math.min(over, r.top));
   }
   function renderMRoute() {
     const names = ['Start', 'Midt', 'Slut'];
@@ -481,13 +504,12 @@
   function startMobile() {
     $('m-hours').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
     $('m-week').addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.stretch) V.stretch = b.dataset.stretch;
-      if (b.dataset.block) V.open = V.open === b.dataset.block ? null : b.dataset.block;
-      if (!b.dataset.i) return renderMWeek();
+      const b = e.target.closest('[data-i]'); if (!b) return;
       select(+b.dataset.i); location.hash = 'nu'; setTab();
       const sel = document.querySelector('#m-hours .sel'); if (sel) sel.focus({ preventScroll: true });
     });
+    $('m-week').addEventListener('scroll', keepWeek, true); // true: scroll bobler ikke
+    $('m-week').addEventListener('focusin', showFocus);
     $('m-legend').onclick = () => {
       const open = document.querySelector('.mapwrap').classList.toggle('showlegend');
       $('m-legend').setAttribute('aria-expanded', open);
