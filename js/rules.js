@@ -60,6 +60,15 @@
     return { key: 'overcast', label: 'Overskyet', icon: '☁️' };
   }
 
+  /* Vejrtype i timen fra i til i + 1. Open-Meteo skriver regn, sne og torden ved timens slutning ligesom nedbøren,
+     altså på plads i + 1. Skyer, sigt, tåge, temperatur og dagslys læses på plads i. */
+  function weatherAt({ hourly: h }, i, cfg) {
+    const now = h.weather_code[i], next = h.weather_code[i + 1], last = next == null, wet = (c) => c >= 51;
+    const code = last || (!wet(next) && !wet(now)) ? now : wet(next) ? next : null; // regn på plads i hører til timen før
+    return classifyWeather({ code, cloud: h.cloud_cover[i], vis: h.visibility[i], temp: h.temperature_2m[i], rh: h.relative_humidity_2m[i],
+      precip: h.precipitation[last ? i : i + 1], isDay: h.is_day[i] }, cfg);
+  }
+
   function levelClass(cm, cfg) {
     if (cm == null || isNaN(cm)) return null;
     if (cm <= cfg.lowCm) return { key: 'low', label: 'Lavt vand', hint: 'Hold længere fra kysten – lavt ved bådebro og strand.' };
@@ -82,6 +91,16 @@
       else if (dir <= 0 && p.cm - lo.cm >= minSwing) { add('low', lo); dir = 1; hi = p; }
     }
     return out;
+  }
+
+  /* Vandstand i kort form til kortet, siden og Apple Watch: "Vand +43 ↓ 16.00" = 43 cm over middelvande, falder til kl. 16.
+     dk = { t, levelCm }, cfg = grænserne i C.level, clock = Intl.DateTimeFormat til klokkeslæt */
+  function waterShort(dk, t, cfg, clock) {
+    const i = dk ? dk.t.indexOf(t) : -1, lv = i < 0 ? null : levelClass(dk.levelCm[i], cfg);
+    if (!lv) return 'Vand: mangler';
+    const cm = Math.round(dk.levelCm[i]), { high, low } = nextTides(dk.t, dk.levelCm, t);
+    const up = high && (!low || high.t < low.t), next = up ? high : low;
+    return `${lv.key === 'low' ? '⚠️ ' : ''}Vand ${cm > 0 ? '+' : ''}${cm}${next ? ` ${up ? '↑' : '↓'} ${clock.format(next.t * 1000)}` : ' cm'}`;
   }
 
   /* Nedbør: 'dry' kræver, at både sandsynlighed og mængde er kendt. null = ved ikke. */
@@ -107,7 +126,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

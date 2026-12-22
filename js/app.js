@@ -75,28 +75,17 @@
       return a;
     });
     const H = S.om[PT[key][1]].hourly;
-    const weather = R.classifyWeather({ code: H.weather_code[i], cloud: H.cloud_cover[i], vis: H.visibility[i],
-      temp: H.temperature_2m[i], rh: H.relative_humidity_2m[i], precip: H.precipitation[i], isDay: H.is_day[i] }, C.rules);
-    return { key, assess: worst, pts, weather, wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
+    return { key, assess: worst, pts, weather: R.weatherAt(S.om[PT[key][1]], i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
   }
 
   /* ---------- vandstand ---------- */
   const cmText = (v) => `${v > 0 ? '+' : ''}${n0(v)} cm`;
-  /* Kommende høj- og lavvande efter epoch, det førstkommende først */
-  function tidesAfter(epoch) {
-    const dk = S.edr && S.edr.dkss; if (!dk) return [];
-    const next = R.nextTides(dk.t, dk.levelCm, epoch);
-    return [['high', 'højvande', '▲'], ['low', 'lavvande', '▼']].filter(([k]) => next[k])
-      .map(([k, name, icon]) => ({ name, icon, t: next[k].t, cm: next[k].cm })).sort((a, b) => a.t - b.t);
-  }
   const NONE = 'ikke tilgængelig';
   function waterTexts(epoch) {
-    const w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level), tide = tidesAfter(epoch)[0];
+    const w = waterAt(epoch);
     return {
       temp: w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : NONE,
-      level: lv ? `${cmText(w.levelCm)} – ${lv.label.toLowerCase()}` : NONE,
-      tideName: `Næste ${tide ? tide.name : 'høj-/lavvande'}`,
-      tide: tide ? `${tide.icon} ${clock(tide.t)}, ${cmText(tide.cm)}` : NONE
+      level: R.waterShort(S.edr && S.edr.dkss, epoch, C.level, fHM).replace(/Vand:? /, '') // rækken hedder allerede Vandstand
     };
   }
   const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
@@ -114,8 +103,7 @@
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
     return `<dt>Vandtemperatur</dt><dd>${w.temp}</dd>
           <dt>Vandstand, prognose</dt><dd>${w.level}</dd>
-          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>
-          <dt>${w.tideName}</dt><dd>${w.tide}</dd>`;
+          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>`;
   }
 
   /* ---------- opsummering ---------- */
@@ -191,7 +179,7 @@
   }
 
   /* ---------- kort ---------- */
-  const M = { map: null, lines: {}, marks: [], level: null, wind: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
+  const M = { map: null, lines: {}, marks: [], info: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
   function initMap() {
     if (M.inited) return; M.inited = true;
     if (!window.L) { $('map').innerHTML = '<p style="padding:12px">Kortet kunne ikke hentes (Leaflet).</p>'; return; }
@@ -209,18 +197,17 @@
     });
     L.circleMarker([C.marina.lat, C.marina.lon], { radius: 8, color: '#111', weight: 3, fillColor: '#fff', fillOpacity: 1 })
       .bindTooltip(C.marina.name, { permanent: true, direction: 'left', offset: [-8, 0] }).addTo(M.map);
-    const wind = L.control({ position: 'topright' });
-    wind.onAdd = () => (M.wind = L.DomUtil.create('div', 'windbox'));
-    wind.addTo(M.map);
-    const ctl = L.control({ position: 'bottomright' });
-    ctl.onAdd = () => (M.level = L.DomUtil.create('div', 'levelbox'));
-    ctl.addTo(M.map);
+    const info = L.control({ position: 'topright' });
+    info.onAdd = () => (M.info = L.DomUtil.create('div', 'mapinfo'));
+    info.addTo(M.map);
     M.bounds = all; fitMap();
     M.map.on('movestart zoomstart', () => { if (!M.fitting) M.touched = true; });
   }
   function fitMap() {
     M.fitting = true;
-    M.map.fitBounds(M.bounds, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85], animate: false }); // plads til vandstandsboksen
+    /* 128 = plads til boksen øverst: afstand til kanten (10), fire linjer (84) og en vindspids (34) */
+    const pad = mobile() ? { paddingTopLeft: [30, 128], paddingBottomRight: [30, 50] } : { paddingTopLeft: [30, 30], paddingBottomRight: [30, 85] };
+    M.map.fitBounds(M.bounds, { ...pad, animate: false });
     M.fitting = false;
   }
   /* Kortfeltet har fået ny størrelse eller er blevet synligt. På mobil vises hele ruten, indtil brugeren selv flytter kortet. */
@@ -242,20 +229,17 @@
     if (!$('map').offsetWidth) return; // Leaflet kan ikke måle et skjult felt
     initMap(); if (!M.map) return;
     M.marks.forEach((m) => m.remove()); M.marks = [];
-    const dirs = new Set();
     KEYS.forEach((k) => {
       const s = stretchAt(k, S.sel);
       M.lines[k].bindTooltip(`${C.stretches[k].name}: ${s.assess ? R.STATUS_TEXT[s.assess.status] : 'ingen data'}`, { sticky: true });
       C.stretches[k].samples.forEach((p, n) => {
         const a = s.pts[n]; if (!a) return;
         const H = S.om[PT[k][n]].hourly, deg = H.wind_direction_10m[S.sel];
-        dirs.add(a.dirFull);
         M.marks.push(...windMark(p, a, deg));
       });
       if (s.wave) M.marks.push(waveMark(k, s.wave));
     });
-    M.wind.textContent = dirs.size ? 'Vind fra ' + [...dirs].join(' og ') : 'Ingen vinddata';
-    renderMapLevel();
+    renderMapInfo();
   }
   /* Spids og ring er to mærker, så en spids aldrig dækker tallet i nabomærket. */
   function windMark(p, a, deg) {
@@ -276,15 +260,24 @@
     return L.marker(C.stretches[k].waveMark, { icon: L.divIcon({ className: '', html, iconSize: [0, 0] }), alt: tip, keyboard: false })
       .bindTooltip(tip, { offset: [45, -14], direction: 'top' }).addTo(M.map);
   }
-  /* Vandstand gælder hele området og vises derfor som én boks i kortets hjørne. */
-  function renderMapLevel() {
-    const epoch = S.hours[S.sel], obs = S.sea && S.sea.latest;
-    let cm = waterAt(epoch).levelCm, src = 'prognose';
-    if (cm == null && S.sel === S.nowIdx && obs && Math.abs(Date.now() / 1000 - obs.t) < 3 * 3600) { cm = Math.round(obs.cm); src = `målt ${fHM.format(obs.t * 1000)}`; }
-    const lv = R.levelClass(cm, C.level);
-    let html = lv ? `<div class="lv ${lv.key}"><b>${lv.label} ${cmText(cm)}</b> <small>${src}</small></div>` : '<div class="lv">Vandstand ikke tilgængelig</div>';
-    html += tidesAfter(epoch).map((x) => `<div>${x.icon} ${x.name[0].toUpperCase() + x.name.slice(1)} ${clock(x.t)} <small>(${cmText(x.cm)})</small></div>`).join('');
-    M.level.innerHTML = html;
+  /* Boksen på kortet: vejr, værste nedbør på de to strækninger og vandstand. Er vejret forskelligt, vises begge. */
+  function renderMapInfo() {
+    const st = KEYS.map((k) => stretchAt(k, S.sel)), sky = st.map((s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C`);
+    const lines = sky[0] === sky[1] ? [sky[0]] : KEYS.map((k, n) => `${C.stretches[k].short} ${sky[n]}`);
+    lines.push(`Nedbør ${mapRain(st.map((s) => s.rain))}`, mapWater());
+    M.info.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
+  }
+  function mapRain(rain) {
+    const worst = R.worstRain(rain); if (!worst) return `${rainKey('none', '–')} mangler`;
+    const mm = rain.map((r) => (r ? r.mm : null)), known = mm.every((v) => v != null); // Math.max(null, null) er 0 og må ikke ligne tørvejr
+    return `${rainKey(worst.status, pct(worst) + (worst.prob == null ? '' : ' %'))} ${known ? `${n1(mm[0]) === n1(mm[1]) ? '' : 'op til '}${n1(Math.max(...mm))} mm` : '– mm'}`;
+  }
+  /* Mangler prognosen for den aktuelle time, vises en måling under 3 timer gammel */
+  function mapWater() {
+    const t = S.hours[S.sel], obs = S.sea && S.sea.latest;
+    if (waterAt(t).levelCm == null && S.sel === S.nowIdx && obs && Math.abs(Date.now() / 1000 - obs.t) < 3 * 3600)
+      return `${R.waterShort({ t: [t], levelCm: [obs.cm] }, t, C.level, fHM)} målt ${fHM.format(obs.t * 1000)}`;
+    return R.waterShort(S.edr && S.edr.dkss, t, C.level, fHM);
   }
 
   /* ---------- uge-overblik ---------- */
@@ -345,6 +338,8 @@
       ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
       ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge, mørke og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne og uge-overblikket.<br>
       Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
+      <p class="rule"><b>Vandstand i kort form:</b> +43 ↓ 16.00 betyder 43 cm over middelvande og faldende til kl. 16. ↑ betyder stigende. Vises ingen pil, ses ingen vending i prognosen.<br>
+      ⚠️ er lavt vand (${String(C.level.lowCm).replace('-', '−')} cm eller lavere): Hold længere fra kysten.</p>
       <p class="rule"><b>Tidsfelterne er delt i to:</b> vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå).<br>
       ${rainKey('dry', R.RAIN_TEXT.dry)} højst ${w.riskPct} % og under ${mm} mm.<br>
       ${rainKey('risk', R.RAIN_TEXT.risk)} over ${w.riskPct} % eller mindst ${mm} mm.<br>
@@ -439,7 +434,7 @@
     const wave = (s) => (s.wave ? `${s.wave.approx ? '~' : ''}${n2(s.wave.value)} m${s.wave.approx ? ' groft' : ''}` : NONE);
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
     draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Nedbør</dt><dd>${both((s) => rainText(s.rain))}</dd><dt>Vand</dt><dd>${w.temp}</dd>
-      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
+      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd></dl>`);
   }
   /* Én time som knap: klokkeslæt, Aarhus og Studstrup. day = dato i oplæsningen, mm = vis også nedbørsmængden */
   function hourCell(key, hour, day, mm) {

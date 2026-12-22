@@ -16,8 +16,8 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne (mørke i uge-overblikket).
 - Hver strækning vurderes i 3 punkter; den værste del afgør farven.
 - "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
-- Vandtemperatur, vandstand (prognose og målt nu) og næste høj- eller lavvande står i boksene for strækningerne.
-- Vandstand: ≤ −10 cm vises som "lavt vand" (hold længere fra kysten), ≥ +10 cm som "højt vand". Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
+- Vandtemperatur og vandstand (prognose og målt nu) står i boksene for strækningerne.
+- Vandstanden skrives kort: `+43 ↓ 16.00` er 43 cm over middelvande og faldende til kl. 16. ⚠️ er lavt vand, ≤ −10 cm (hold længere fra kysten). Står der kun `+5 cm`, viser prognosen ingen vending. Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
 
 ## Nedbør
 Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå). **Nedbør ændrer aldrig vindens farve**, "Bedst" eller Rovejr-timer. Grænserne står i `rain` i `js/config.js`:
@@ -29,7 +29,7 @@ Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed fo
 | Tørt (lyseblå) | højst 30 % og under 0,2 mm, og begge tal er kendt |
 | `–` (grå) | kan ikke afgøres. Manglende data vises aldrig som tørt |
 
-- Open-Meteo skriver nedbøren ved **slutningen** af timen. Feltet kl. 10 (kl. 10-11) bruger derfor plads `i + 1`. Se `rainAt()` i `js/rules.js`.
+- Open-Meteo skriver nedbøren ved **slutningen** af timen. Feltet kl. 10 (kl. 10-11) bruger derfor plads `i + 1`. Se `rainAt()` i `js/rules.js`. Vejrtypen gælder samme time: regn, sne og torden læses på plads `i + 1`, skyer, sigt og temperatur på plads `i` (`weatherAt()`).
 - Det værste af strækningens tre punkter gælder.
 - Sandsynlighed og mængde kommer fra hver sin model og kan være uenige, fx 13 % og 0,3 mm.
 
@@ -52,7 +52,7 @@ DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited 
 ## Strækninger og kort
 Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenStreetMap-kystlinjen og er skematiske. `samples` er de tre punkter pr. strækning, hvor vejret hentes. `wam` skal være en koordinat på vand i DMI's bølgemodel (ca. 1,1 × 1,8 km felter).
 
-Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra bølgedal til bølgetop; `waveMark` er mærkets placering på kortet) og en boks med vandstand samt næste høj- og lavvande efter det valgte tidspunkt. Høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
+Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra bølgedal til bølgetop; `waveMark` er mærkets placering på kortet) og én boks øverst til højre med vejrtype, nedbør og vandstand. Er vejret ens på de to strækninger, står det én gang, ellers vises begge. Nedbøren er den værste af de to. Vandstanden står i samme korte form som på Apple Watch (`waterShort()` i `js/rules.js`). Mangler prognosen for den aktuelle time, vises målingen fra Aarhus Havn. Tiderne for høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
 
 ## Mobilvisning
 Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), **Kort** (`#kort`), **Uge** (`#uge`) og **Mere** (`#mere`). Den valgte tid er fælles for alle faner. Fra 700 punkter vises hele siden på én gang, og adressens `#…` ignoreres. Brudpunktet står to steder og skal være ens: `@media (max-width:699px)` i `style.css` og `MQ` i `js/app.js`.
