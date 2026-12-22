@@ -16,8 +16,8 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Vindstød, tåge, mørke, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne (mørke i uge-overblikket).
 - Hver strækning vurderes i 3 punkter; den værste del afgør farven.
 - "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
-- Vandtemperatur, vandstand (prognose og målt nu) og næste høj- eller lavvande står i boksene for strækningerne.
-- Vandstand: ≤ −10 cm vises som "lavt vand" (hold længere fra kysten), ≥ +10 cm som "højt vand". Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
+- Vandtemperatur og vandstand (prognose og målt nu) står i boksene for strækningerne.
+- Vandstanden skrives kort: `+43 ↓ 16.00` er 43 cm over middelvande og faldende til kl. 16. ⚠️ er lavt vand, ≤ −10 cm (hold længere fra kysten). Står der kun `+5 cm`, viser prognosen ingen vending. Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
 
 ## Nedbør
 Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå). **Nedbør ændrer aldrig vindens farve**, "Bedst" eller Rovejr-timer. Grænserne står i `rain` i `js/config.js`:

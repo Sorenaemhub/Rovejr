@@ -80,21 +80,12 @@
 
   /* ---------- vandstand ---------- */
   const cmText = (v) => `${v > 0 ? '+' : ''}${n0(v)} cm`;
-  /* Kommende høj- og lavvande efter epoch, det førstkommende først */
-  function tidesAfter(epoch) {
-    const dk = S.edr && S.edr.dkss; if (!dk) return [];
-    const next = R.nextTides(dk.t, dk.levelCm, epoch);
-    return [['high', 'højvande', '▲'], ['low', 'lavvande', '▼']].filter(([k]) => next[k])
-      .map(([k, name, icon]) => ({ name, icon, t: next[k].t, cm: next[k].cm })).sort((a, b) => a.t - b.t);
-  }
   const NONE = 'ikke tilgængelig';
   function waterTexts(epoch) {
-    const w = waterAt(epoch), lv = R.levelClass(w.levelCm, C.level), tide = tidesAfter(epoch)[0];
+    const w = waterAt(epoch);
     return {
       temp: w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : NONE,
-      level: lv ? `${cmText(w.levelCm)} – ${lv.label.toLowerCase()}` : NONE,
-      tideName: `Næste ${tide ? tide.name : 'høj-/lavvande'}`,
-      tide: tide ? `${tide.icon} ${clock(tide.t)}, ${cmText(tide.cm)}` : NONE
+      level: R.waterShort(S.edr && S.edr.dkss, epoch, C.level, fHM).replace(/Vand:? /, '') // rækken hedder allerede Vandstand
     };
   }
   const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
@@ -112,8 +103,7 @@
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
     return `<dt>Vandtemperatur</dt><dd>${w.temp}</dd>
           <dt>Vandstand, prognose</dt><dd>${w.level}</dd>
-          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>
-          <dt>${w.tideName}</dt><dd>${w.tide}</dd>`;
+          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>`;
   }
 
   /* ---------- opsummering ---------- */
@@ -348,6 +338,8 @@
       ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
       ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge, mørke og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne og uge-overblikket.<br>
       Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
+      <p class="rule"><b>Vandstand i kort form:</b> +43 ↓ 16.00 betyder 43 cm over middelvande og faldende til kl. 16. ↑ betyder stigende. Vises ingen pil, ses ingen vending i prognosen.<br>
+      ⚠️ er lavt vand (${String(C.level.lowCm).replace('-', '−')} cm eller lavere): Hold længere fra kysten.</p>
       <p class="rule"><b>Tidsfelterne er delt i to:</b> vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå).<br>
       ${rainKey('dry', R.RAIN_TEXT.dry)} højst ${w.riskPct} % og under ${mm} mm.<br>
       ${rainKey('risk', R.RAIN_TEXT.risk)} over ${w.riskPct} % eller mindst ${mm} mm.<br>
@@ -442,7 +434,7 @@
     const wave = (s) => (s.wave ? `${s.wave.approx ? '~' : ''}${n2(s.wave.value)} m${s.wave.approx ? ' groft' : ''}` : NONE);
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
     draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Nedbør</dt><dd>${both((s) => rainText(s.rain))}</dd><dt>Vand</dt><dd>${w.temp}</dd>
-      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
+      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd></dl>`);
   }
   /* Én time som knap: klokkeslæt, Aarhus og Studstrup. day = dato i oplæsningen, mm = vis også nedbørsmængden */
   function hourCell(key, hour, day, mm) {

@@ -113,7 +113,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .m-wind b{font-size:1.6rem;line-height:1.15}
   .m-wind .arrow{width:22px;height:22px}
   #m-common dl{margin:0;grid-template-columns:84px 1fr;gap:1px 6px;font-size:13px;line-height:1.4}
-  #m-common dt span{white-space:nowrap}
   #m-common dd span{display:inline-block}
   .m-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
   #m-when{margin:0 0 4px}
@@ -161,6 +160,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   #m-tabs a:last-child svg{stroke-width:4}
 }
 @media (max-width:374px){
+  .mapinfo{font-size:12px;padding:4px 6px} /* ellers dækker den længste tekst zoomknapperne */
   .top{padding:0 8px}
   main{padding-left:8px;padding-right:8px}
   .timebar{gap:3px;padding:3px 2px}
