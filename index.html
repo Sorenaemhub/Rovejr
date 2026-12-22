@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https://tile.openstreetmap.org https://cdnjs.cloudflare.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://opendataapi.dmi.dk; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Egå Rovejr</title>
 <meta name="description" content="Rovejr ved Egå Marina: vind, bølger, vandstand og vejr til roere – mod Aarhus og mod Studstrup, en uge frem.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
@@ -11,7 +11,7 @@
       crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-tab="nu">
 <noscript><p style="padding:16px">Egå Rovejr kræver JavaScript for at hente vejrdata.</p></noscript>
 <header class="top">
   <div>
@@ -24,7 +24,7 @@
 <main>
   <div id="error" class="error" hidden></div>
 
-  <section aria-labelledby="h-time">
+  <section class="timesec" data-on="nu kort" aria-labelledby="h-time">
     <h2 id="h-time" class="sr">Vælg tidspunkt</h2>
     <div class="timebar">
       <button id="prev" type="button" aria-label="En time tilbage">◀</button>
@@ -37,36 +37,55 @@
     </div>
   </section>
 
-  <section aria-labelledby="h-sum">
+  <section data-on="nu" aria-labelledby="h-sum">
     <h2 id="h-sum" class="sr">Rovejr pr. strækning</h2>
     <div id="reco" class="reco" aria-live="polite"></div>
     <div id="summary" class="cards"></div>
+    <div id="m-cards" class="m-only"></div>
+    <div id="m-common" class="m-only m-box"></div>
+    <div id="m-hours" class="m-only m-box"></div>
   </section>
 
-  <section class="mapwrap" aria-labelledby="h-map">
-    <h2 id="h-map">Kort <span class="when"></span></h2>
+  <section class="mapwrap" data-on="kort" aria-labelledby="h-map">
+    <div class="maphead">
+      <h2 id="h-map">Kort <span class="when"></span></h2>
+      <button id="m-legend" class="m-only" type="button" aria-expanded="false" aria-controls="legend">Forklaring</button>
+    </div>
     <div id="map" role="img" aria-label="Kort over strækningerne fra Egå Marina mod Aarhus og mod Studstrup"></div>
-    <p class="legend"><span class="dot go"></span> Rovejr <span class="dot edge"></span> Grænsetilfælde <span class="dot nogo"></span> Ikke rovejr (stiplet ring) · farven gælder vinden i hvert punkt, spidsen peger derhen, hvor vinden blæser, tal = m/s · <svg class="waveicon" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 18C7 18 8 4 13 4S19 18 24 18"/><path d="M30 4V18M27.5 6.5L30 4L32.5 6.5M27.5 15.5L30 18L32.5 15.5"/></svg> bølgehøjde fra bølgedal til bølgetop, enkelte bølger kan være op til dobbelt så høje (stiplet = groft tal fra åbent hav) · boksen viser vandstand samt næste høj- og lavvande efter valgt tid · ruterne er skematiske</p>
+    <p id="legend" class="legend"><span class="dot go"></span> Rovejr <span class="dot edge"></span> Grænsetilfælde <span class="dot nogo"></span> Ikke rovejr (stiplet ring) · farven gælder vinden i hvert punkt, spidsen peger derhen, hvor vinden blæser, tal = m/s · <svg class="waveicon" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 18C7 18 8 4 13 4S19 18 24 18"/><path d="M30 4V18M27.5 6.5L30 4L32.5 6.5M27.5 15.5L30 18L32.5 15.5"/></svg> bølgehøjde fra bølgedal til bølgetop, enkelte bølger kan være op til dobbelt så høje (stiplet = groft tal fra åbent hav) · boksen viser vandstand samt næste høj- og lavvande efter valgt tid · ruterne er skematiske</p>
   </section>
 
-  <section aria-labelledby="h-heat">
+  <section data-on="uge" aria-labelledby="h-heat">
     <h2 id="h-heat">Uge-overblik <span class="when"></span></h2>
-    <p class="hint">Tryk på en time for at se detaljer. Tallet i feltet er vinden (m/s) på den værste del af strækningen. Skraveret = mørkt.</p>
+    <p class="hint heathint">Tryk på en time for at se detaljer. Tallet i feltet er vinden (m/s) på den værste del af strækningen. Skraveret = mørkt.</p>
     <div id="heat" class="heat"></div>
+    <div id="m-week" class="m-only"></div>
   </section>
 
-  <section aria-labelledby="h-obs">
+  <section id="m-route" class="m-only" data-on="mere" aria-labelledby="h-route">
+    <h2 id="h-route">Vind langs ruten <span class="when"></span></h2>
+    <div id="m-routelist" class="panel"></div>
+  </section>
+
+  <section data-on="mere" aria-labelledby="h-obs">
     <h2 id="h-obs">Vind målt nu (DMI) <span id="obsnote" class="when other" hidden>følger ikke valgt tid</span></h2>
     <div id="obs" class="panel"></div>
   </section>
 
-  <section aria-labelledby="h-info">
+  <section data-on="mere" aria-labelledby="h-info">
     <h2 id="h-info">Regler og datakilder</h2>
     <div id="rules" class="panel"></div>
     <ul id="status" class="status"></ul>
     <p class="fine">Prognoser er modelberegninger og afløser ikke styrmandens vurdering på vandet. Data: DMI (HARMONIE, WAM, DKSS, målinger – CC BY 4.0) og Open-Meteo. Kort: © OpenStreetMap.</p>
   </section>
 </main>
+
+<nav id="m-tabs" class="m-only" aria-label="Visninger">
+  <a href="#nu" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Nu</a>
+  <a href="#kort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Kort</a>
+  <a href="#uge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/></svg>Uge</a>
+  <a href="#mere"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>Mere</a>
+</nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
         integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
