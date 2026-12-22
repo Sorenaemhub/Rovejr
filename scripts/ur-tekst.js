@@ -41,15 +41,15 @@ function build(om, edr, cfg, now) {
     });
     const cmp = R.compareStretches(...keys.map((k) => a[k] && { status: a[k].status, headroom: a[k].headroom, wave: wave(k, t) }));
     const best = { a: 'aarhus', b: 'studstrup' }[cmp.best];
-    const lines = [best ? `Bedst: ${cfg.stretches[best].short}` : cmp.reason];
+    const lines = [best ? `★ ${cfg.stretches[best].short}` : cmp.reason];
     keys.forEach((k) => {
       const s = a[k], name = cfg.stretches[k].short;
-      lines.push(s ? `${ICON[s.status]} ${name}: ${R.STATUS_TEXT[s.status]}` : `⚪ ${name}: Mangler data`);
-      if (s) lines.push(`${n1(s.speed)} m/s fra ${s.dir}, stød ${n1(s.gust)}${s.gustWarn ? ' ⚠️' : ''}`);
+      lines.push(`${s ? ICON[s.status] : '⚪'} ${name}`);
+      lines.push(s ? `${n1(s.speed)} m/s ${s.dir} (${n1(s.gust)})${s.gustWarn ? ' ⚠️' : ''}` : 'Mangler data');   // vindstød i parentes
     });
+    lines.push(`Hentet ${clock.format(now)}`);   // før vejret, så den kan ses uden at rulle
     if (weather.aarhus === weather.studstrup) lines.push(weather.aarhus);
     else keys.forEach((k) => lines.push(`${cfg.stretches[k].short}: ${weather[k]}`));
-    lines.push(`Kl. ${clock.format(t * 1000)} · hentet ${clock.format(now)}`);
     out[hourKey(t, tz)] = lines.join('\n');
   });
   return out;

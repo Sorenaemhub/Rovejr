@@ -17,17 +17,17 @@ const keys = Object.keys(U.build(om(), edr, cfg, now)).slice(1);
 assert.deepStrictEqual([keys[0], keys[7], keys.length], ['2026-12-22-11', '2026-12-22-18', 8]);
 assert.strictEqual(U.hourKey(Date.UTC(2026, 6, 1, 22) / 1000, cfg.timezone), '2026-07-02-00');   // sommertid og midnat
 
-assert.strictEqual(text(), 'Bedst: Aarhus\n🟢 Aarhus: Rovejr\n3,0 m/s fra Ø, stød 5,0\n🟢 Studstrup: Rovejr\n3,0 m/s fra Ø, stød 5,0\nSol, 6 °C\nKl. 11.00 · hentet 11.17');
+assert.strictEqual(text(), '★ Aarhus\n🟢 Aarhus\n3,0 m/s Ø (5,0)\n🟢 Studstrup\n3,0 m/s Ø (5,0)\nHentet 11.17\nSol, 6 °C');
 assert.ok(text(null, null).startsWith('Næsten ens forhold\n'));                       // uden bølgedata
 
 // Gul, rød og kraftige vindstød
 let s = text((o) => { wind(o, [0, 1, 2], 5.5, 90, 7.5); wind(o, [3, 4, 5], 6.5, 90, 8.5); });
-assert.ok(s.includes('🟡 Aarhus: Grænsetilfælde') && s.includes('🔴 Studstrup: Ikke rovejr\n6,5 m/s fra Ø, stød 8,5 ⚠️') && s.startsWith('Bedst: Aarhus'));
+assert.ok(s.includes('🟡 Aarhus\n') && s.includes('🔴 Studstrup\n6,5 m/s Ø (8,5) ⚠️') && s.startsWith('★ Aarhus\n'));
 // Den værste del af strækningen bestemmer
-assert.ok(text((o) => wind(o, [2], 7, 90, 8)).includes('🔴 Aarhus: Ikke rovejr'));
+assert.ok(text((o) => wind(o, [2], 7, 90, 8)).includes('🔴 Aarhus\n7,0'));
 // Mangler vinden i ét punkt, må strækningen aldrig være grøn eller bedst
 s = text((o) => wind(o, [4], null, 90, null));
-assert.ok(s.startsWith('Mangler data\n') && s.includes('⚪ Studstrup: Mangler data') && !s.includes('🟢 Studstrup'));
+assert.ok(s.startsWith('Mangler data\n') && s.includes('⚪ Studstrup\nMangler data') && !s.includes('🟢 Studstrup'));
 // Mørke og tåge på kun den ene strækning vises
 s = text((o) => { o[4].hourly.visibility = all(300); o[1].hourly.is_day = all(0); });
 assert.ok(/Aarhus: .*mørkt/.test(s) && /Studstrup: Tåge/.test(s));
