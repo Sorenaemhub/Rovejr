@@ -1,167 +1,11 @@
 /* Egå Rovejr – brugerflade */
 (function () {
-  const C = window.ROVEJR_CONFIG, R = window.Rovejr, D = window.RovejrData, TZ = C.timezone;
-  const $ = (id) => document.getElementById(id);
-  const KEYS = ['aarhus', 'studstrup'];
-  const PT = { aarhus: [0, 1, 2], studstrup: [3, 4, 5] };
-  const COLORS = { go: '#16a34a', edge: '#d97706', nogo: '#dc2626', none: '#94a3b8' };
+  const C = window.ROVEJR_CONFIG, R = window.Rovejr, D = window.RovejrData;
+  const { $, KEYS, PT, COLORS, S, n1, n2, n0, fDay, fDayLong, fHM, arrowSvg, waterAt, stretchAt, cmText, NONE, waterTexts, weatherText, pct, rainText,
+    rainPart, windPart, RAIN_KEYS, rainKey, waterRows, overview, ICON, sameDay, clock, renderWhen, buildMeta, allDays, weekHours, pad2, hourAt,
+    isPast, MQ, mobile } = window.RovejrView;
 
-  const S = { om: null, hours: [], meta: [], marine: null, windObs: null, sea: null, edr: null, edrInfo: null,
-    maps: { wam: {}, dkss: null, marine: null }, sel: 0, nowIdx: 0, selTouched: false, status: {}, loadedAt: null, triedAt: 0 };
-
-  /* ---------- hjælpere ---------- */
-  const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
-  const n2 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(2).replace('.', ','));
-  const n0 = (v) => (v == null || isNaN(v) ? '–' : Math.round(v).toString());
-  const fDay = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
-  const fDayLong = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
-  const fHM = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const fKey = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ });
-  const fHour = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' });
   const ago = (ms) => { const m = Math.round(ms / 60000); return m < 90 ? `${m} min` : `${Math.round(m / 60)} t`; };
-
-  function arrowSvg(fromDeg, color) {
-    const to = ((fromDeg || 0) + 180) % 360;
-    return `<svg class="arrow" viewBox="-20 -20 40 40" aria-hidden="true"><g transform="rotate(${to})"><path d="M0,-16 L8,-2 L2,-2 L2,14 L-2,14 L-2,-2 L-8,-2 Z" fill="${color || 'currentColor'}"/></g></svg>`;
-  }
-
-  /* ---------- opslag i data ---------- */
-  function edrWam(key) {
-    if (!S.edr || !S.edr.wam || !S.edr.wam[key]) return null;
-    if (!S.maps.wam[key]) {
-      const w = S.edr.wam[key], m = new Map();
-      w.t.forEach((t, i) => m.set(t, { hs: w.hs[i], dir: w.dir[i] }));
-      S.maps.wam[key] = m;
-    }
-    return S.maps.wam[key];
-  }
-  function edrDkss(epoch) {
-    if (!S.edr || !S.edr.dkss) return null;
-    if (!S.maps.dkss) {
-      const d = S.edr.dkss, m = new Map();
-      d.t.forEach((t, i) => m.set(t, { cm: d.levelCm[i], temp: d.tempC[i] }));
-      S.maps.dkss = m;
-    }
-    return S.maps.dkss.get(epoch) || null;
-  }
-  function marineAt(epoch) {
-    if (!S.marine) return null;
-    if (!S.maps.marine) { S.maps.marine = new Map(); S.marine.t.forEach((t, i) => S.maps.marine.set(t, i)); }
-    const i = S.maps.marine.get(epoch);
-    return i == null ? null : { hs: S.marine.hs[i], dir: S.marine.dir[i], sst: S.marine.sst[i] };
-  }
-  function waveAt(key, epoch) {
-    const m = edrWam(key), w = m && m.get(epoch);
-    if (w && w.hs != null) return { value: w.hs, dir: w.dir, src: 'DMI WAM', approx: false };
-    const mm = marineAt(epoch);
-    if (mm && mm.hs != null) return { value: mm.hs, dir: mm.dir, src: 'Open-Meteo, åbent hav', approx: true };
-    return null;
-  }
-  function waterAt(epoch) {
-    const d = edrDkss(epoch), mm = marineAt(epoch);
-    let tempC = null;
-    if (S.sea && S.sea.tempC != null && Math.abs(epoch - S.sea.latest.t) < 3 * 3600) tempC = S.sea.tempC;
-    else if (d && d.temp != null) tempC = d.temp;
-    else if (mm && mm.sst != null) tempC = mm.sst;
-    return { levelCm: d && d.cm != null ? d.cm : null, tempC };
-  }
-
-  function stretchAt(key, i) {
-    const points = PT[key].map((p) => S.om[p]), mid = points[1], H = mid.hourly;
-    return { key, ...R.assessStretch(points, i, C.rules), weather: R.weatherAt(mid, i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(points, i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i] };
-  }
-
-  /* ---------- vandstand ---------- */
-  const cmText = (v) => `${v > 0 ? '+' : ''}${n0(v)} cm`;
-  const NONE = 'ikke tilgængelig';
-  function waterTexts(epoch) {
-    const w = waterAt(epoch);
-    return {
-      temp: w.tempC != null ? `${n1(w.tempC)} °C${w.tempC < C.rules.coldWaterC ? ' – koldt vand' : ''}` : NONE,
-      level: R.waterShort(S.edr && S.edr.dkss, epoch, C.level, fHM).replace(/Vand:? /, '') // rækken hedder allerede Vandstand
-    };
-  }
-  const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
-  /* ---------- nedbør ---------- */
-  const pct = (r) => (r && r.prob != null ? n0(r.prob) : '–');
-  const mmText = (r) => (r.mm == null ? '–' : `${n1(r.mm)} mm`);
-  const rainText = (r) => (r ? `${R.RAIN_TEXT[r.status]} · ${pct(r)}${r.prob == null ? '' : ' %'} · ${mmText(r)}` : 'mangler');
-  /* Felt i to dele: vind øverst, nedbør nederst. unit = '%' på mobil, tom på computer. mm = vis også mængden på sin egen linje */
-  const rainPart = (r, unit, mm) => `<i class="rain ${r ? r.status : 'none'}">${pct(r)}${r && r.prob != null ? unit : ''}${mm ? `<small>${n1(r && r.mm)}</small>` : ''}</i>`;
-  const windPart = (cls, text) => `<i class="wind ${cls}">${text}</i>`;
-  const RAIN_KEYS = () => Object.keys(R.RAIN_TEXT).map((k) => rainKey(k, R.RAIN_TEXT[k])).join(' ');
-  const rainKey = (key, text) => `<span class="rain ${key}">${text}</span>`;
-  /* Vandrækker i strækningsboksene. Data gælder hele området og er derfor ens for begge strækninger. */
-  function waterRows(epoch) {
-    const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
-    return `<dt>Vandtemperatur</dt><dd>${w.temp}</dd>
-          <dt>Vandstand, prognose</dt><dd>${w.level}</dd>
-          <dt>Vandstand, målt nu</dt><dd>${obs ? `${cmText(obs.cm)} <small>(${S.sea.station} ${clock(obs.t)})</small>` : NONE}</dd>`;
-  }
-
-  /* ---------- opsummering ---------- */
-  /* Begge strækninger i time i og hvilken der er bedst (null, hvis ingen) */
-  function overview(i) {
-    const st = {};
-    KEYS.forEach((k) => (st[k] = stretchAt(k, i)));
-    const cmp = R.compareStretches(
-      st.aarhus.assess && { status: st.aarhus.assess.status, headroom: st.aarhus.assess.headroom, wave: st.aarhus.wave && st.aarhus.wave.value },
-      st.studstrup.assess && { status: st.studstrup.assess.status, headroom: st.studstrup.assess.headroom, wave: st.studstrup.wave && st.studstrup.wave.value });
-    const best = cmp.best === 'a' ? 'aarhus' : cmp.best === 'b' ? 'studstrup' : null;
-    return { st, cmp, best };
-  }
-  const ICON = { go: '✓', edge: '!', nogo: '✕' };
-  function renderSummary() {
-    const i = S.sel, { st, cmp, best } = overview(i);
-    const when = i === S.nowIdx ? 'lige nu' : clock(S.hours[i]);
-    let reco;
-    if (cmp.best === 'a' || cmp.best === 'b') reco = `Bedst ${when}: <b>${C.stretches[best].name.toLowerCase()}</b> – ${cmp.reason.toLowerCase()}.`;
-    else if (cmp.best === 'equal') reco = `Begge strækninger ser ens ud ${when} – ${cmp.reason.toLowerCase()}.`;
-    else reco = `${cmp.reason} (${when}).`;
-    $('reco').innerHTML = reco;
-
-    $('summary').innerHTML = KEYS.map((k) => {
-      const s = st[k], a = s.assess, cfg = C.stretches[k];
-      if (!a) return `<article class="card"><h3>${cfg.name}</h3><p>Mangler vinddata</p></article>`;
-      const icon = ICON[a.status];
-      const w = s.wave;
-      const waveTxt = w ? `${n2(w.value)} m${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} <small>(${w.src}${w.approx ? ' – grov' : ''})</small>` : 'ikke tilgængelig';
-      const names = ['Start', 'Midt', 'Slut'];
-      return `<article class="card ${a.status}${k === best ? ' best' : ''}">
-        <h3><span>${cfg.name}${k === best ? ' ★' : ''}</span><span class="badge ${a.status}">${icon} ${R.STATUS_TEXT[a.status]}</span></h3>
-        <div class="when"></div>
-        <div class="big">${arrowSvg(s.deg, COLORS[a.status])}${n1(a.speed)} <small>m/s fra ${a.dir} (${a.dirFull})</small></div>
-        <p class="limit">Grænse ${a.limit} m/s ved vind ${a.offshore ? 'fra land' : 'fra havet'}${a.headroom >= 0 ? ` · ${n1(a.headroom)} m/s til grænsen` : ` · ${n1(-a.headroom)} m/s over grænsen`}</p>
-        <dl>
-          <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
-          <dt>Bølger</dt><dd>${waveTxt}</dd>
-          <dt>Vejr</dt><dd>${weatherText(s)}</dd>
-          <dt>Nedbør</dt><dd>${rainText(s.rain)}</dd>
-          ${waterRows(S.hours[i])}
-        </dl>
-        <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
-      </article>`;
-    }).join('');
-  }
-
-  /* ---------- valgt tidspunkt ---------- */
-  const sameDay = (a, b) => fKey.format(a) === fKey.format(b);
-  /* "kl. 14.00", med dato foran når det ikke er i dag */
-  const clock = (epoch) => `${sameDay(epoch * 1000, Date.now()) ? '' : fDay.format(epoch * 1000) + ' '}kl. ${fHM.format(epoch * 1000)}`;
-  const whenText = () => (S.sel === S.nowIdx ? `Nu, ${clock(S.hours[S.sel])}` : `Valgt tid: ${fDay.format(S.hours[S.sel] * 1000)} kl. ${fHM.format(S.hours[S.sel] * 1000)}`);
-  function renderWhen() {
-    const other = S.sel !== S.nowIdx;
-    document.querySelectorAll('.when:not(#obsnote)').forEach((e) => { e.textContent = whenText(); e.classList.toggle('other', other); });
-    $('obsnote').hidden = !other;
-  }
-
-  /* ---------- tidsvælger ---------- */
-  function renderControls() {
-    const i = S.sel, t = S.hours[i] * 1000;
-    $('slider').max = S.hours.length - 1; $('slider').value = i;
-    $('timelabel').textContent = mobile() ? `${fDay.format(t)} kl. ${fHM.format(t)}` : `${fDayLong.format(t)} kl. ${fHM.format(t)}${i === S.nowIdx ? ' (nu)' : ''}`;
-    $('now').disabled = i === S.nowIdx;
-  }
 
   /* ---------- kort ---------- */
   const M = { map: null, lines: {}, marks: [], info: null, inited: false, bounds: null, touched: false, fitting: false, narrow: false, w: 0 };
@@ -265,26 +109,41 @@
     return R.waterShort(S.edr && S.edr.dkss, t, C.level, fHM);
   }
 
+  /* ---------- opsummering ---------- */
+  function renderSummary() {
+    const i = S.sel, { st, cmp, best } = overview(i);
+    const when = i === S.nowIdx ? 'lige nu' : clock(S.hours[i]);
+    let reco;
+    if (cmp.best === 'a' || cmp.best === 'b') reco = `Bedst ${when}: <b>${C.stretches[best].name.toLowerCase()}</b> – ${cmp.reason.toLowerCase()}.`;
+    else if (cmp.best === 'equal') reco = `Begge strækninger ser ens ud ${when} – ${cmp.reason.toLowerCase()}.`;
+    else reco = `${cmp.reason} (${when}).`;
+    $('reco').innerHTML = reco;
+
+    $('summary').innerHTML = KEYS.map((k) => {
+      const s = st[k], a = s.assess, cfg = C.stretches[k];
+      if (!a) return `<article class="card"><h3>${cfg.name}</h3><p>Mangler vinddata</p></article>`;
+      const icon = ICON[a.status];
+      const w = s.wave;
+      const waveTxt = w ? `${n2(w.value)} m${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} <small>(${w.src}${w.approx ? ' – grov' : ''})</small>` : 'ikke tilgængelig';
+      const names = ['Start', 'Midt', 'Slut'];
+      return `<article class="card ${a.status}${k === best ? ' best' : ''}">
+        <h3><span>${cfg.name}${k === best ? ' ★' : ''}</span><span class="badge ${a.status}">${icon} ${R.STATUS_TEXT[a.status]}</span></h3>
+        <div class="when"></div>
+        <div class="big">${arrowSvg(s.deg, COLORS[a.status])}${n1(a.speed)} <small>m/s fra ${a.dir} (${a.dirFull})</small></div>
+        <p class="limit">Grænse ${a.limit} m/s ved vind ${a.offshore ? 'fra land' : 'fra havet'}${a.headroom >= 0 ? ` · ${n1(a.headroom)} m/s til grænsen` : ` · ${n1(-a.headroom)} m/s over grænsen`}</p>
+        <dl>
+          <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
+          <dt>Bølger</dt><dd>${waveTxt}</dd>
+          <dt>Vejr</dt><dd>${weatherText(s)}</dd>
+          <dt>Nedbør</dt><dd>${rainText(s.rain)}</dd>
+          ${waterRows(S.hours[i])}
+        </dl>
+        <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
+      </article>`;
+    }).join('');
+  }
+
   /* ---------- uge-overblik ---------- */
-  function buildMeta() {
-    S.meta = S.hours.map((t) => ({ key: fKey.format(t * 1000), hour: parseInt(fHour.format(t * 1000), 10) }));
-  }
-  /* Prognosens dage med deres timer med dagslys: [{ key, day, hours }] */
-  function allDays() {
-    const days = [];
-    S.meta.forEach((m, i) => {
-      if (!R.isLight(S.om, i)) return;
-      let d = days[days.length - 1];
-      if (!d || d.key !== m.key) days.push(d = { key: m.key, day: fDay.format(S.hours[i] * 1000), hours: [] });
-      d.hours.push(m.hour);
-    });
-    return days;
-  }
-  /* Ugens fælles kolonner: fra den tidligste til den seneste time med dagslys */
-  function weekHours(days) {
-    const all = days.flatMap((d) => d.hours), first = Math.min(...all);
-    return all.length ? Array.from({ length: Math.max(...all) - first + 1 }, (_, n) => first + n) : [];
-  }
   function renderHeat() {
     const days = allDays(), week = weekHours(days);
     $('heat').style.setProperty('--n', week.length); // ens antal kolonner i alle rækker
@@ -314,62 +173,7 @@
     document.querySelectorAll('#heat .cell').forEach((c) => c.classList.toggle('sel', +c.dataset.i === S.sel));
   }
 
-  /* ---------- målinger ---------- */
-  function renderObs() {
-    const o = S.windObs;
-    if (!o) { $('obs').textContent = 'Måling ikke tilgængelig lige nu.'; return; }
-    const a = R.assessWind(o.speed, o.gust, o.dir, C.rules);
-    const model = S.om ? stretchAt('aarhus', S.nowIdx).assess : null;
-    $('obs').innerHTML = `<dl>
-      <dt>${o.station} kl. ${fHM.format(o.t * 1000)}</dt><dd><b>${n1(o.speed)} m/s</b> fra ${o.dir != null ? R.compass(o.dir) + ' (' + n0(o.dir) + '°)' : '–'}</dd>
-      <dt>Vindstød (10 min)</dt><dd>${n1(o.gust)} m/s</dd>
-      <dt>Lufttemperatur</dt><dd>${n1(o.temp)} °C</dd>
-      <dt>Efter reglerne</dt><dd>${a ? `<span class="badge ${a.status}">${R.STATUS_TEXT[a.status]}</span>` : '–'}</dd>
-      ${model ? `<dt>Model ved Egå nu</dt><dd>${n1(model.speed)} m/s fra ${model.dir}</dd>` : ''}
-    </dl><p class="hint">Stationen ligger på kysten ved Sletterhage, ca. 35 km fra Egå – brug den som pejlemærke, ikke som facit for Egå. Målingerne er rå og ikke kvalitetskontrollerede.</p>`;
-  }
-
-  function renderRules() {
-    const r = C.rules, w = C.rain, mm = String(w.riskMm).replace('.', ','), on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
-    $('rules').innerHTML = `<p class="rule">✓ <b>Vind fra havet</b> (${on.join(', ')}): rovejr op til <b>${r.onshoreMax} m/s</b>.<br>
-      ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
-      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne. Uge-overblikket viser kun timer med dagslys.<br>
-      Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
-      <p class="rule"><b>Vandstand i kort form:</b> +43 ↓ 16.00 betyder 43 cm over middelvande og faldende til kl. 16. ↑ betyder stigende. Vises ingen pil, ses ingen vending i prognosen.<br>
-      ⚠️ er lavt vand (${String(C.level.lowCm).replace('-', '−')} cm eller lavere): Hold længere fra kysten.</p>
-      <p class="rule"><b>Tidsfelterne er delt i to:</b> vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå).<br>
-      ${rainKey('dry', R.RAIN_TEXT.dry)} højst ${w.riskPct} % og under ${mm} mm.<br>
-      ${rainKey('risk', R.RAIN_TEXT.risk)} over ${w.riskPct} % eller mindst ${mm} mm.<br>
-      ${rainKey('wet', R.RAIN_TEXT.wet)} over ${w.wetPct} %.<br>
-      ${rainKey('none', '–')} data mangler.<br>
-      Tallet gælder den værste del af strækningen i den time, der begynder ved klokkeslættet. Sandsynlighed og mængde kommer fra hver sin model og kan være uenige. Nedbør ændrer aldrig vindens farve.</p>`;
-  }
-
-  /* ---------- datakilder ---------- */
-  function setStatus(k, state, text) { S.status[k] = { state, text }; renderStatus(); }
-  function renderStatus() {
-    const order = [['om', 'Vind og vejr (Open-Meteo / DMI HARMONIE)'], ['marine', 'Havmodel (Open-Meteo)'], ['wind', 'Vindmåling (DMI)'], ['sea', 'Vandstandsmåling (DMI)'], ['edr', 'Bølger og vandstand (DMI WAM/DKSS)']];
-    $('status').replaceChildren(...order.map(([k, label]) => {
-      const s = S.status[k] || { state: 'busy', text: 'henter …' };
-      const li = document.createElement('li'), span = document.createElement('span'), b = document.createElement('b');
-      li.className = s.state;
-      b.textContent = label + ':';
-      span.append(b, ' ' + s.text);
-      li.append(document.createElement('i'), span);
-      return li;
-    }));
-  }
-  function edrStatus() {
-    const e = S.edrInfo; if (!e) return;
-    if (e.source === 'none') return setStatus('edr', 'err', 'ikke tilgængelig (' + e.error + ') – bruger grov havmodel');
-    const how = { live: 'hentet live', cache: 'fra browserens cache', snapshot: 'fra serverens seneste hentning', stale: 'forældede data (DMI svarer ikke)' }[e.source];
-    const ms = D.age(S.edr);
-    setStatus('edr', e.source === 'stale' ? 'warn' : 'ok', `${how}${ms > 60000 ? ', ' + ago(ms) + ' gamle' : ''}`);
-  }
-
   /* ---------- mobil: faner ---------- */
-  const MQ = window.matchMedia('(max-width: 699px)'); // samme brudpunkt som i style.css
-  const mobile = () => MQ.matches;
   const TABS = ['nu', 'kort', 'uge', 'mere'];
   /* x = vandret placering af ugen og timestriben, weekSel og hoursSel = den tid, de sidst blev stillet efter */
   const V = { tab: 'nu', x: { week: 0, hours: 0 }, weekSel: null, hoursSel: null };
@@ -401,9 +205,6 @@
   }
 
   /* ---------- mobil: indhold ---------- */
-  const pad2 = (h) => String(h).padStart(2, '0');
-  const hourAt = (key, hour) => S.meta.findIndex((m) => m.key === key && m.hour === hour); // -1 = findes ikke
-  const isPast = (i) => S.hours[i] * 1000 + 3600e3 <= Date.now();
   const mClass = (a) => (a ? a.status : 'none');
   /* Oplæsning: her står status som tekst, så farven aldrig står alene */
   const mText = (a) => (a ? `${R.STATUS_TEXT[a.status]} ${n1(a.speed)} m/s` : 'Mangler data');
@@ -524,6 +325,67 @@
     window.addEventListener('hashchange', setTab);
     MQ.addEventListener('change', layout);
     setTab(); layout(); watchMap();
+  }
+
+  /* ---------- tidsvælger ---------- */
+  function renderControls() {
+    const i = S.sel, t = S.hours[i] * 1000;
+    $('slider').max = S.hours.length - 1; $('slider').value = i;
+    $('timelabel').textContent = mobile() ? `${fDay.format(t)} kl. ${fHM.format(t)}` : `${fDayLong.format(t)} kl. ${fHM.format(t)}${i === S.nowIdx ? ' (nu)' : ''}`;
+    $('now').disabled = i === S.nowIdx;
+  }
+
+  /* ---------- målinger ---------- */
+  function renderObs() {
+    const o = S.windObs;
+    if (!o) { $('obs').textContent = 'Måling ikke tilgængelig lige nu.'; return; }
+    const a = R.assessWind(o.speed, o.gust, o.dir, C.rules);
+    const model = S.om ? stretchAt('aarhus', S.nowIdx).assess : null;
+    $('obs').innerHTML = `<dl>
+      <dt>${o.station} kl. ${fHM.format(o.t * 1000)}</dt><dd><b>${n1(o.speed)} m/s</b> fra ${o.dir != null ? R.compass(o.dir) + ' (' + n0(o.dir) + '°)' : '–'}</dd>
+      <dt>Vindstød (10 min)</dt><dd>${n1(o.gust)} m/s</dd>
+      <dt>Lufttemperatur</dt><dd>${n1(o.temp)} °C</dd>
+      <dt>Efter reglerne</dt><dd>${a ? `<span class="badge ${a.status}">${R.STATUS_TEXT[a.status]}</span>` : '–'}</dd>
+      ${model ? `<dt>Model ved Egå nu</dt><dd>${n1(model.speed)} m/s fra ${model.dir}</dd>` : ''}
+    </dl><p class="hint">Stationen ligger på kysten ved Sletterhage, ca. 35 km fra Egå – brug den som pejlemærke, ikke som facit for Egå. Målingerne er rå og ikke kvalitetskontrollerede.</p>`;
+  }
+
+  function renderRules() {
+    const r = C.rules, w = C.rain, mm = String(w.riskMm).replace('.', ','), on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
+    $('rules').innerHTML = `<p class="rule">✓ <b>Vind fra havet</b> (${on.join(', ')}): rovejr op til <b>${r.onshoreMax} m/s</b>.<br>
+      ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
+      ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne. Uge-overblikket viser kun timer med dagslys.<br>
+      Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
+      <p class="rule"><b>Vandstand i kort form:</b> +43 ↓ 16.00 betyder 43 cm over middelvande og faldende til kl. 16. ↑ betyder stigende. Vises ingen pil, ses ingen vending i prognosen.<br>
+      ⚠️ er lavt vand (${String(C.level.lowCm).replace('-', '−')} cm eller lavere): Hold længere fra kysten.</p>
+      <p class="rule"><b>Tidsfelterne er delt i to:</b> vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå).<br>
+      ${rainKey('dry', R.RAIN_TEXT.dry)} højst ${w.riskPct} % og under ${mm} mm.<br>
+      ${rainKey('risk', R.RAIN_TEXT.risk)} over ${w.riskPct} % eller mindst ${mm} mm.<br>
+      ${rainKey('wet', R.RAIN_TEXT.wet)} over ${w.wetPct} %.<br>
+      ${rainKey('none', '–')} data mangler.<br>
+      Tallet gælder den værste del af strækningen i den time, der begynder ved klokkeslættet. Sandsynlighed og mængde kommer fra hver sin model og kan være uenige. Nedbør ændrer aldrig vindens farve.</p>`;
+  }
+
+  /* ---------- datakilder ---------- */
+  function setStatus(k, state, text) { S.status[k] = { state, text }; renderStatus(); }
+  function renderStatus() {
+    const order = [['om', 'Vind og vejr (Open-Meteo / DMI HARMONIE)'], ['marine', 'Havmodel (Open-Meteo)'], ['wind', 'Vindmåling (DMI)'], ['sea', 'Vandstandsmåling (DMI)'], ['edr', 'Bølger og vandstand (DMI WAM/DKSS)']];
+    $('status').replaceChildren(...order.map(([k, label]) => {
+      const s = S.status[k] || { state: 'busy', text: 'henter …' };
+      const li = document.createElement('li'), span = document.createElement('span'), b = document.createElement('b');
+      li.className = s.state;
+      b.textContent = label + ':';
+      span.append(b, ' ' + s.text);
+      li.append(document.createElement('i'), span);
+      return li;
+    }));
+  }
+  function edrStatus() {
+    const e = S.edrInfo; if (!e) return;
+    if (e.source === 'none') return setStatus('edr', 'err', 'ikke tilgængelig (' + e.error + ') – bruger grov havmodel');
+    const how = { live: 'hentet live', cache: 'fra browserens cache', snapshot: 'fra serverens seneste hentning', stale: 'forældede data (DMI svarer ikke)' }[e.source];
+    const ms = D.age(S.edr);
+    setStatus('edr', e.source === 'stale' ? 'warn' : 'ok', `${how}${ms > 60000 ? ', ' + ago(ms) + ' gamle' : ''}`);
   }
 
   /* ---------- samlet visning ---------- */
