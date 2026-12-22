@@ -16,6 +16,10 @@
       coldWaterC: 10                   // under dette vises koldtvandsadvarsel
     },
 
+    /* Nedbør i den kommende time: over wetPct % = sandsynlig, over riskPct % eller mindst riskMm mm = risiko.
+       Ændrer ikke vindens farve. */
+    rain: { riskPct: 30, wetPct: 60, riskMm: 0.2 },
+
     /* Vandstand i cm over middelvande. Danske farvande har små tidevand, så høj/lav
        vandstand styres mest af vind og lufttryk. */
     level: { lowCm: -10, highCm: 10 },

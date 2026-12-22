@@ -5,7 +5,7 @@ const U = require('../scripts/ur-tekst.js');
 const now = Date.UTC(2026, 11, 22, 10, 17), t0 = Date.UTC(2026, 11, 22, 0) / 1000;   // kl. 11.17 dansk tid
 const time = Array.from({ length: 72 }, (_, i) => t0 + i * 3600), all = (v) => time.map(() => v);
 const om = () => Array.from({ length: 6 }, () => ({ hourly: { time, wind_speed_10m: all(3), wind_direction_10m: all(90), wind_gusts_10m: all(5),
-  weather_code: all(0), cloud_cover: all(0), visibility: all(24000), temperature_2m: all(6), relative_humidity_2m: all(70), precipitation: all(0), is_day: all(1) } }));
+  weather_code: all(0), cloud_cover: all(0), visibility: all(24000), temperature_2m: all(6), relative_humidity_2m: all(70), precipitation: all(0), precipitation_probability: all(0), is_day: all(1) } }));
 // Vandstand: højvande +30 kl. 14, lavvande -30 kl. 20 (dansk tid), derefter stigende
 const tide = time.map((_, i) => Math.round(30 * Math.cos((i - 13) * Math.PI / 6)));
 const edr = { generated: new Date(now).toISOString(), dkss: { t: time, levelCm: tide }, wam: { aarhus: { t: time, hs: all(0.2) }, studstrup: { t: time, hs: all(0.35) } } };
@@ -19,7 +19,7 @@ const keys = Object.keys(U.build(om(), edr, cfg, now)).slice(1);
 assert.deepStrictEqual([keys[0], keys[7], keys.length], ['2026-12-22-11', '2026-12-22-18', 8]);
 assert.strictEqual(U.hourKey(Date.UTC(2026, 6, 1, 22) / 1000, cfg.timezone), '2026-07-02-00');   // sommertid og midnat
 
-assert.strictEqual(text(), '★ Aarhus\n🟢 Aarhus\n3,0 m/s Ø (5,0)\n🟢 Studstrup\n3,0 m/s Ø (5,0)\nVand 0 ↑ 14.00\nHentet 11.17\nSol, 6 °C');
+assert.strictEqual(text(), '★ Aarhus\n🟢 Aarhus\n3,0 m/s Ø (5,0)\n🟢 Studstrup\n3,0 m/s Ø (5,0)\nVand 0 ↑ 14.00\n💧0 % · Hentet 11.17\nSol, 6 °C');
 assert.ok(text(null, null).startsWith('Næsten ens forhold\n'));                       // uden bølgedata
 
 assert.ok(text(null, null).includes('\nVand: mangler\n'));
@@ -45,4 +45,12 @@ assert.ok(s.startsWith('Mangler data\n') && s.includes('⚪ Studstrup\nMangler d
 // Mørke og tåge på kun den ene strækning vises
 s = text((o) => { o[4].hourly.visibility = all(300); o[1].hourly.is_day = all(0); });
 assert.ok(/Aarhus: .*mørkt/.test(s) && /Studstrup: Tåge/.test(s));
+// Nedbør: tallet for timen kl. 11-12 står ved kl. 12 (I + 1)
+const rainy = (o, prob, mm) => o.forEach(({ hourly: h }) => { h.precipitation_probability = all(0); h.precipitation = all(0);
+  h.precipitation_probability[I + 1] = prob; h.precipitation[I + 1] = mm; });
+assert.ok(text((o) => rainy(o, 87, 0.9)).includes('\n💧87 % · Hentet 11.17\n'));
+assert.ok(text((o) => rainy(o, 13, 0.3)).includes('\n💧0,3 mm · Hentet 11.17\n'));      // lav procent, men DMI venter regn
+assert.ok(text((o) => rainy(o, null, 0)).includes('\n💧– · Hentet 11.17\n'));
+assert.ok(text((o) => rainy(o, 87, 0.9)).includes('🟢 Aarhus'));                         // regn ændrer ikke vindens farve
+
 console.log('ur.test.js: alle tests ok');

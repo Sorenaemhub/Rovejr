@@ -30,6 +30,12 @@ function water(dk, t, cfg, clock) {
   return `${lv.key === 'low' ? '⚠️ ' : ''}Vand ${cm > 0 ? '+' : ''}${cm}${next ? ` ${up ? '↑' : '↓'} ${clock.format(next.t * 1000)}` : ' cm'}`;
 }
 
+/* Værste nedbør i alle punkter. mm vises, når kun mængden udløser "risiko". */
+function rainText(r, cfg) {
+  if (!r) return '💧–';
+  return r.status === 'risk' && !(r.prob > cfg.riskPct) ? `💧${n1(r.mm)} mm` : `💧${Math.round(r.prob)} %`;
+}
+
 /* om = svar fra Open-Meteo for alle punkter (Aarhus først), edr = data/dmi-edr.json eller null, now = epoch i ms */
 function build(om, edr, cfg, now) {
   const tz = cfg.timezone, keys = ['aarhus', 'studstrup'], n = cfg.stretches.aarhus.samples.length;
@@ -59,7 +65,7 @@ function build(om, edr, cfg, now) {
       lines.push(s ? `${n1(s.speed)} m/s ${s.dir} (${n1(s.gust)})${s.gustWarn ? ' ⚠️' : ''}` : 'Mangler data');   // vindstød i parentes
     });
     lines.push(water((fresh(t) || {}).dkss, t, cfg, clock));
-    lines.push(`Hentet ${clock.format(now)}`);   // før vejret, så den kan ses uden at rulle
+    lines.push(`${rainText(R.rainAt(om, i, cfg.rain), cfg.rain)} · Hentet ${clock.format(now)}`);   // før vejret, så den kan ses uden at rulle
     if (weather.aarhus === weather.studstrup) lines.push(weather.aarhus);
     else keys.forEach((k) => lines.push(`${cfg.stretches[k].short}: ${weather[k]}`));
     out[hourKey(t, tz)] = lines.join('\n');

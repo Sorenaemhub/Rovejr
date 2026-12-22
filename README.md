@@ -19,10 +19,26 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Vandtemperatur, vandstand (prognose og målt nu) og næste høj- eller lavvande står i boksene for strækningerne.
 - Vandstand: ≤ −10 cm vises som "lavt vand" (hold længere fra kysten), ≥ +10 cm som "højt vand". Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
 
+## Nedbør
+Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå). **Nedbør ændrer aldrig vindens farve**, "Bedst" eller Rovejr-timer. Grænserne står i `rain` i `js/config.js`:
+
+| Status | Betingelse |
+|---|---|
+| Sandsynlig (mørkeblå) | over 60 % |
+| Risiko (mellemblå) | over 30 %, eller mindst 0,2 mm |
+| Tørt (lyseblå) | højst 30 % og under 0,2 mm, og begge tal er kendt |
+| `–` (grå) | kan ikke afgøres. Manglende data vises aldrig som tørt |
+
+- Open-Meteo skriver nedbøren ved **slutningen** af timen. Feltet kl. 10 (kl. 10-11) bruger derfor plads `i + 1`. Se `rainAt()` i `js/rules.js`.
+- Det værste af strækningens tre punkter gælder. En blok på Uge viser den værste nedbør, og mangler en time, er den `–`, medmindre en kendt time er "sandsynlig".
+- Sandsynlighed og mængde kommer fra hver sin model og kan være uenige, fx 13 % og 0,3 mm.
+
 ## Datakilder
 | Hvad | Kilde |
 |---|---|
 | Vind, vindstød, vejrtype, temperatur, sigt (7 dage) | Open-Meteo, model `dmi_seamless` (DMI HARMONIE 2 km de første ca. 2,5 døgn, derefter ECMWF) |
+| Nedbør, mængde (mm) | Open-Meteo, model `dmi_seamless` |
+| Nedbør, sandsynlighed (%) | Open-Meteo, grovere ensemblemodel (ens i alle seks punkter, da det blev undersøgt) |
 | Bølger | DMI WAM `wam_dw` (EDR-API) – rækker ca. 5-6 døgn. Derefter grov bølgehøjde fra Open-Meteo Marine (åbent hav, overvurderer typisk ved kysten) |
 | Vandstand og vandtemperatur (prognose) | DMI DKSS `dkss_idw` (EDR-API) |
 | Målt vandstand | DMI oceanObs, station 22331 Århus Havn |
@@ -44,7 +60,7 @@ Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), *
 På Uge er dagen delt i blokke på tre timer, og **den værste time bestemmer blokkens farve**. Mangler data for en time, bliver blokken aldrig grøn eller gul: den er rød, hvis en kendt time er rød, ellers `–`.
 
 ## Apple Watch
-`scripts/fetch-ur.js` laver `data/ur.json` med én kort tekst pr. time efter samme regler som hjemmesiden. En genvej i appen Genveje slår den aktuelle time op (nøgle `yyyy-MM-dd-HH`, dansk tid) og viser teksten. Filen rækker kun 8 timer frem. Er den ældre, findes timen ikke, og genvejen viser "Forældet" i stedet for en gammel vurdering. Linjen "Vand +43 ↓ 16.00" betyder 43 cm over middelvande og faldende til kl. 16 (⚠️ = lavt vand). Bølger og vandstand fra en DMI-prognose over 7 timer gammel bruges ikke. Mangler vinden i ét af en stræknings tre punkter, står der "Mangler data".
+`scripts/fetch-ur.js` laver `data/ur.json` med én kort tekst pr. time efter samme regler som hjemmesiden. En genvej i appen Genveje slår den aktuelle time op (nøgle `yyyy-MM-dd-HH`, dansk tid) og viser teksten. Filen rækker kun 8 timer frem. Er den ældre, findes timen ikke, og genvejen viser "Forældet" i stedet for en gammel vurdering. Linjen "Vand +43 ↓ 16.00" betyder 43 cm over middelvande og faldende til kl. 16 (⚠️ = lavt vand). Bølger og vandstand fra en DMI-prognose over 7 timer gammel bruges ikke. Linjen "💧87 % · Hentet 11.17" viser den værste nedbør i alle seks punkter i den aktuelle time. Der står mm i stedet for %, når kun mængden giver risiko, og `💧–`, når data mangler. Mangler vinden i ét af en stræknings tre punkter, står der "Mangler data".
 
 ## Tests
     node tests/rules.test.js

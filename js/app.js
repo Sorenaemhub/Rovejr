@@ -77,7 +77,7 @@
     const H = S.om[PT[key][1]].hourly;
     const weather = R.classifyWeather({ code: H.weather_code[i], cloud: H.cloud_cover[i], vis: H.visibility[i],
       temp: H.temperature_2m[i], rh: H.relative_humidity_2m[i], precip: H.precipitation[i], isDay: H.is_day[i] }, C.rules);
-    return { key, assess: worst, pts, weather, wave: waveAt(key, S.hours[i]), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
+    return { key, assess: worst, pts, weather, wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
   }
 
   /* ---------- vandstand ---------- */
@@ -100,6 +100,15 @@
     };
   }
   const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
+  /* ---------- nedbør ---------- */
+  const pct = (r) => (r && r.prob != null ? n0(r.prob) : '–');
+  const mmText = (r) => (r.mm == null ? '–' : `${n1(r.mm)} mm`);
+  const rainText = (r) => (r ? `${R.RAIN_TEXT[r.status]} · ${pct(r)}${r.prob == null ? '' : ' %'} · ${mmText(r)}` : 'mangler');
+  /* Felt i to dele: vind øverst, nedbør nederst. unit = '%' på mobil, tom på computer */
+  const rainPart = (r, unit, mm) => `<i class="rain ${r ? r.status : 'none'}">${pct(r)}${r && r.prob != null ? unit : ''}${mm && r ? ` · ${mmText(r)}` : ''}</i>`;
+  const windPart = (cls, dark, text) => `<i class="wind ${cls}${dark ? ' dark' : ''}">${text}</i>`;
+  const RAIN_KEYS = () => Object.keys(R.RAIN_TEXT).map((k) => rainKey(k, R.RAIN_TEXT[k])).join(' ');
+  const rainKey = (key, text) => `<span class="rain ${key}">${text}</span>`;
   /* Vandrækker i strækningsboksene. Data gælder hele området og er derfor ens for begge strækninger. */
   function waterRows(epoch) {
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
@@ -146,6 +155,7 @@
           <dt>Vindstød</dt><dd>${n1(a.gust)} m/s${a.gustWarn ? ' ⚠️' : ''}</dd>
           <dt>Bølger</dt><dd>${waveTxt}</dd>
           <dt>Vejr</dt><dd>${weatherText(s)}</dd>
+          <dt>Nedbør</dt><dd>${rainText(s.rain)}</dd>
           ${waterRows(S.hours[i])}
         </dl>
         <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
@@ -298,8 +308,8 @@
           if (a && a.status === 'go') go++;
           const st = a ? a.status : 'none';
           const t = S.hours[i] * 1000;
-          const title = a ? `${C.stretches[k].short} ${fDay.format(t)} kl. ${fHM.format(t)}: ${R.STATUS_TEXT[st]}, ${n1(a.speed)} m/s fra ${a.dir}` + (s.wave ? `, bølger ${n2(s.wave.value)} m` : '') : 'Ingen data';
-          return `<button type="button" class="cell ${st}${S.hours[i] * 1000 + 3600e3 <= Date.now() ? ' past' : ''}${s.isDay ? '' : ' dark'}" data-i="${i}" title="${title}" aria-label="${title}">${a ? Math.round(a.speed) : ''}</button>`;
+          const title = `${C.stretches[k].short} ${fDay.format(t)} kl. ${fHM.format(t)}: ` + (a ? `${R.STATUS_TEXT[st]}, ${n1(a.speed)} m/s fra ${a.dir}` + (s.wave ? `, bølger ${n2(s.wave.value)} m` : '') : 'Vind mangler') + `, nedbør: ${rainText(s.rain)}`;
+          return `<button type="button" class="cell${S.hours[i] * 1000 + 3600e3 <= Date.now() ? ' past' : ''}" data-i="${i}" title="${title}" aria-label="${title}">${windPart(st, !s.isDay, n0(a && a.speed))}${rainPart(s.rain, '')}</button>`;
         }).join('');
         return { k, go, cells };
       });
@@ -330,11 +340,17 @@
   }
 
   function renderRules() {
-    const r = C.rules, on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
+    const r = C.rules, w = C.rain, mm = String(w.riskMm).replace('.', ','), on = R.COMPASS.filter((d) => !r.offshore.includes(d)), off = r.offshore;
     $('rules').innerHTML = `<p class="rule">✓ <b>Vind fra havet</b> (${on.join(', ')}): rovejr op til <b>${r.onshoreMax} m/s</b>.<br>
       ✓ <b>Vind fra land</b> (${off.join(', ')}): rovejr op til <b>${r.offshoreMax} m/s</b>.<br>
       ! Op til ${r.edgeMargin} m/s over grænsen vises som <b>grænsetilfælde</b> (gul). Kraftige vindstød (⚠️), tåge, mørke og koldt vand ændrer ikke farven – læs dem i boksene for strækningerne og uge-overblikket.<br>
-      Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>`;
+      Bølger og vandstand indgår som information og afgør strækningernes indbyrdes rangering, men ikke grøn/gul/rød. Vind = 10 m vind.</p>
+      <p class="rule"><b>Tidsfelterne er delt i to:</b> vind øverst (grøn, gul, rød) og sandsynlighed for nedbør nederst (blå).<br>
+      ${rainKey('dry', R.RAIN_TEXT.dry)} højst ${w.riskPct} % og under ${mm} mm.<br>
+      ${rainKey('risk', R.RAIN_TEXT.risk)} over ${w.riskPct} % eller mindst ${mm} mm.<br>
+      ${rainKey('wet', R.RAIN_TEXT.wet)} over ${w.wetPct} %.<br>
+      ${rainKey('none', '–')} data mangler.<br>
+      Tallet gælder den værste del af strækningen i den time, der begynder ved klokkeslættet. Sandsynlighed og mængde kommer fra hver sin model og kan være uenige. Nedbør ændrer aldrig vindens farve.</p>`;
   }
 
   /* ---------- datakilder ---------- */
@@ -418,7 +434,7 @@
     };
     const wave = (s) => (s.wave ? `${s.wave.approx ? '~' : ''}${n2(s.wave.value)} m${s.wave.approx ? ' groft' : ''}` : NONE);
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
-    draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Vand</dt><dd>${w.temp}</dd>
+    draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Nedbør</dt><dd>${both((s) => rainText(s.rain))}</dd><dt>Vand</dt><dd>${w.temp}</dd>
       <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
   }
   function renderMHours() {
@@ -427,12 +443,12 @@
     const cells = Array.from({ length: size }, (_, n) => {
       const hour = V.win.start + n, i = hourAt(V.win.key, hour);
       const st = KEYS.map((k) => (i < 0 ? null : stretchAt(k, i)));
-      const label = `kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}`).join(', ');
+      const label = `kl. ${pad2(hour)}: ` + KEYS.map((k, x) => `${C.stretches[k].short} ${mText(st[x] && st[x].assess)}, nedbør: ${rainText(st[x] && st[x].rain)}`).join('. ');
       return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${V.win.key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
-        st.map((s) => { const a = s && s.assess; return `<i class="${mClass(a)}${s && !s.isDay ? ' dark' : ''}">${mSign(a)}${n0(a && a.speed)}</i>`; }).join('') + '</button>';
+        st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), s && !s.isDay, mSign(a) + n0(a && a.speed))}${rainPart(s && s.rain, '%')}</span>`; }).join('') + '</button>';
     });
     const first = hourAt(V.win.key, V.win.start);
-    draw('m-hours', `<div class="m-row"><h3>${first < 0 ? '' : fDay.format(S.hours[first] * 1000)}</h3><span class="m-mute">øverst Aarhus, nederst Studstrup · m/s</span></div><div class="m-strip">${cells.join('')}</div>`);
+    draw('m-hours', `<div class="m-row"><h3>${first < 0 ? '' : fDay.format(S.hours[first] * 1000)}</h3><span class="m-mute">Aarhus over Studstrup · m/s og nedbør</span></div><div class="m-strip">${cells.join('')}</div>`);
   }
   function renderMWeek() {
     const [h0, h1] = C.dayHours, blocks = R.dayBlocks(h0, h1, 3), k = V.stretch, name = C.stretches[k].short;
@@ -443,20 +459,20 @@
       let detail = '';
       const cells = blocks.map(([a, b]) => {
         const id = `${key}|${a}`, open = V.open === id, idx = Array.from({ length: b - a + 1 }, (_, n) => hourAt(key, a + n));
-        const st = idx.map((i) => (i < 0 ? null : stretchAt(k, i))), worst = R.worstOfHours(st.map((s) => s && s.assess));
-        const cls = [mClass(worst), idx.includes(S.sel) && 'sel', idx.every((i) => i < 0 || isPast(i)) && 'past', st.every((s) => s && !s.isDay) && 'dark'].filter(Boolean).join(' ');
-        const label = `${name} ${day} kl. ${pad2(a)}–${pad2(b)}: ${worst ? `${R.STATUS_TEXT[worst.status]}, værst ${n1(worst.speed)} m/s` : 'Mangler data'}`;
+        const st = idx.map((i) => (i < 0 ? null : stretchAt(k, i))), worst = R.worstOfHours(st.map((s) => s && s.assess)), wet = R.worstRain(st.map((s) => s && s.rain));
+        const cls = [idx.includes(S.sel) && 'sel', idx.every((i) => i < 0 || isPast(i)) && 'past'].filter(Boolean).join(' ');
+        const label = `${name} ${day} kl. ${pad2(a)}–${pad2(b)}: ${worst ? `${R.STATUS_TEXT[worst.status]}, værst ${n1(worst.speed)} m/s` : 'Mangler data'}, nedbør: ${rainText(wet)}`;
         if (open) detail = `<div class="m-detail">${idx.map((i, n) => {
           const s = st[n], v = s && s.assess;
-          return `<button type="button" class="${mClass(v)}${i === S.sel ? ' sel' : ''}${s && !s.isDay ? ' dark' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|t${a + n}" aria-label="${name} ${day} kl. ${pad2(a + n)}: ${mText(v)}"${i < 0 ? ' disabled' : ''}>kl. ${pad2(a + n)}<br>${v ? `${mSign(v)} ${n1(v.speed)} m/s` : '–'}</button>`;
+          return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|t${a + n}" aria-label="${name} ${day} kl. ${pad2(a + n)}: ${mText(v)}, nedbør: ${rainText(s && s.rain)}"${i < 0 ? ' disabled' : ''}>${windPart(mClass(v), s && !s.isDay, `kl. ${pad2(a + n)}<br>${v ? `${mSign(v)} ${n1(v.speed)} m/s` : '–'}`)}${rainPart(s && s.rain, '%', true)}</button>`;
         }).join('')}</div>`;
-        return `<button type="button" class="${cls}" data-block="${id}" data-f="${id}" aria-expanded="${open}" aria-label="${label}">${mSign(worst)}${n0(worst && worst.speed)}</button>`;
+        return `<button type="button" class="${cls}" data-block="${id}" data-f="${id}" aria-expanded="${open}" aria-label="${label}">${windPart(mClass(worst), st.every((s) => s && !s.isDay), mSign(worst) + n0(worst && worst.speed))}${rainPart(wet, '%')}</button>`;
       }).join('');
       return `<b>${wd}<br>${date}</b>${cells}${detail}`;
     }).join('');
     draw('m-week', `<div class="m-seg" role="group" aria-label="Strækning">${seg}</div>
       <div class="m-box"><div class="m-grid"><span></span>${blocks.map(([a, b]) => `<span class="m-mute">${pad2(a)}–${pad2(b)}</span>`).join('')}${rows}</div>
-      <p class="m-mute">Vind i m/s i blokkens værste time. ! = grænsetilfælde, ✕ = ikke rovejr, – = mangler data, skraveret = mørkt. Tryk for at se timerne.</p></div>`);
+      <p class="m-mute"><b>Øverst vind</b> i m/s: ! = grænsetilfælde, ✕ = ikke rovejr, skraveret = mørkt.<br><b>Nederst nedbør</b> (sandsynlighed): ${RAIN_KEYS()} ${rainKey('none', '–')} mangler. Blokken viser den værste vind og den værste nedbør, også når det er to forskellige timer. Tryk for at se timerne.</p></div>`);
   }
   function renderMRoute() {
     const names = ['Start', 'Midt', 'Slut'];
