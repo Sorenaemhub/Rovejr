@@ -1,0 +1,6 @@
+# Foreslår hver måned nye udgaver af de låste actions i workflowet
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

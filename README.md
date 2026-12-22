@@ -53,6 +53,11 @@ DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited 
 ### Hold DMI-prognoserne friske (anbefalet)
 `.github/workflows/update-dmi.yml` kører hver time og kalder `scripts/fetch-dmi-edr.js`, når `data/dmi-edr.json` er over 2,5 time gammel (siden bruger den kun, når den er under 7 timer gammel). GitHub springer de fleste planlagte kørsler over, så hver kørsel starter selv den næste efter en time. Det kræver et miljø i repoet: **Settings → Environments → New environment**, navn `vent-en-time`, **Wait timer** 60 minutter. Uden ventetiden stopper kæden af sig selv, og kun tidsplanen er tilbage. Er kæden stoppet, så start den igen med **Run workflow** under Actions. Læg projektet i et GitHub-repo og slå Pages til, så får besøgende bølger og vandstand med det samme. Uden snapshot henter hver besøgende selv, og det kan tage 30-60 sekunder (resultatet caches 3 timer i browseren).
 
+### Sikkerhed i den automatiske opdatering
+- Workflowet kan skrive i projektet. Derfor er dets actions låst til et commit-id (versionen står som kommentar), så ingen kan skifte koden ud bag et versionsnavn. Dependabot foreslår hver måned nye udgaver som pull requests.
+- Hvert job har kun de rettigheder, det bruger, og en tidsgrænse. Kun én opdatering henter data ad gangen.
+- `main` udgives direkte og bør beskyttes under **Settings → Rules → Rulesets** med **Restrict deletions** og **Block force pushes**. Slå ikke "Require a pull request" til, for workflowet pusher selv til `main`.
+
 ## Strækninger og kort
 Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenStreetMap-kystlinjen og er skematiske. `samples` er de tre punkter pr. strækning, hvor vejret hentes. `wam` skal være en koordinat på vand i DMI's bølgemodel (ca. 1,1 × 1,8 km felter).
 
