@@ -30,7 +30,7 @@ Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed fo
 | `–` (grå) | kan ikke afgøres. Manglende data vises aldrig som tørt |
 
 - Open-Meteo skriver nedbøren ved **slutningen** af timen. Feltet kl. 10 (kl. 10-11) bruger derfor plads `i + 1`. Se `rainAt()` i `js/rules.js`.
-- Det værste af strækningens tre punkter gælder. En blok på Uge viser den værste nedbør, og mangler en time, er den `–`, medmindre en kendt time er "sandsynlig".
+- Det værste af strækningens tre punkter gælder.
 - Sandsynlighed og mængde kommer fra hver sin model og kan være uenige, fx 13 % og 0,3 mm.
 
 ## Datakilder
@@ -57,7 +57,7 @@ Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra b�
 ## Mobilvisning
 Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), **Kort** (`#kort`), **Uge** (`#uge`) og **Mere** (`#mere`). Den valgte tid er fælles for alle faner. Fra 700 punkter vises hele siden på én gang, og adressens `#…` ignoreres. Brudpunktet står to steder og skal være ens: `@media (max-width:699px)` i `style.css` og `MQ` i `js/app.js`.
 
-På Uge er dagen delt i blokke på tre timer, og **den værste time bestemmer blokkens farve**. Mangler data for en time, bliver blokken aldrig grøn eller gul: den er rød, hvis en kendt time er rød, ellers `–`.
+På Uge er hver kolonne **én time** (05-22) med Aarhus over Studstrup, og alle ugens dage står under hinanden. Hvert felt viser vind i m/s, sandsynlighed for nedbør i % og mængde i mm på en time. Dagene ruller sammen til siden, mens dato og strækningsnavne bliver stående. Når Uge åbnes, og den valgte tid er ændret, står den valgte time forrest. Ellers bliver ugen stående, hvor den var. Et tryk på en time vælger den og åbner Nu.
 
 ## Apple Watch
 `scripts/fetch-ur.js` laver `data/ur.json` med én kort tekst pr. time efter samme regler som hjemmesiden. En genvej i appen Genveje slår den aktuelle time op (nøgle `yyyy-MM-dd-HH`, dansk tid) og viser teksten. Filen rækker kun 8 timer frem. Er den ældre, findes timen ikke, og genvejen viser "Forældet" i stedet for en gammel vurdering. Linjen "Vand +43 ↓ 16.00" betyder 43 cm over middelvande og faldende til kl. 16 (⚠️ = lavt vand). Bølger og vandstand fra en DMI-prognose over 7 timer gammel bruges ikke. Linjen "💧87 % · Hentet 11.17" viser den værste nedbør i alle seks punkter i den aktuelle time. Der står mm i stedet for %, når kun mængden giver risiko, og `💧–`, når data mangler. Mangler vinden i ét af en stræknings tre punkter, står der "Mangler data".
