@@ -71,27 +71,28 @@
   const CACHE_KEY = 'egaa-rovejr-edr-v1';
   const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; } };
   const writeCache = (d) => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch (e) { /* ingen lagring */ } };
+  /* Alder i ms ud fra tidspunktet i data. Beregnes, når den skal bruges, så den følger med, mens siden står åben. */
   const age = (d) => (d && d.generated ? Date.now() - Date.parse(d.generated) : Infinity);
 
   async function edr(onStatus) {
     const say = onStatus || (() => {});
     const cached = readCache();
-    if (age(cached) < 3 * HOUR) return { data: cached, source: 'cache', ageMs: age(cached) };
+    if (age(cached) < C.edrAge.refreshHours * HOUR) return { data: cached, source: 'cache' };
     let snapshot = null;
     try { snapshot = await fetchJson('data/dmi-edr.json?v=' + Math.floor(Date.now() / 600000), 8000); } catch (e) { /* ingen snapshot */ }
-    if (snapshot && age(snapshot) < 7 * HOUR) { writeCache(snapshot); return { data: snapshot, source: 'snapshot', ageMs: age(snapshot) }; }
+    if (snapshot && age(snapshot) < C.edrAge.maxHours * HOUR) { writeCache(snapshot); return { data: snapshot, source: 'snapshot' }; }
     try {
       say('Henter bølger og vandstand fra DMI …');
       const live = await root.DmiEdr.fetchEdr(C, { waitMs: 10000, retries: 4, gapMs: 2500,
         onWait: (n, s) => say(`DMI er optaget (${s}), prøver igen (${n}) …`) });
       writeCache(live);
-      return { data: live, source: 'live', ageMs: 0 };
+      return { data: live, source: 'live' };
     } catch (e) {
       const fallback = [cached, snapshot].filter(Boolean).sort((a, b) => age(a) - age(b))[0];
-      if (fallback) return { data: fallback, source: 'stale', ageMs: age(fallback), error: e.message };
+      if (fallback) return { data: fallback, source: 'stale', error: e.message };
       return { data: null, source: 'none', error: e.message };
     }
   }
 
-  root.RovejrData = { fetchJson, openMeteo, marine, windObs, seaObs, edr };
+  root.RovejrData = { fetchJson, openMeteo, marine, windObs, seaObs, edr, age };
 })(typeof self !== 'undefined' ? self : this);

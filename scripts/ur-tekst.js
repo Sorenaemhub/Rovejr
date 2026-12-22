@@ -3,7 +3,6 @@
 const R = require('../js/rules.js');
 
 const HOURS = 8;          // filen rækker kun 8 timer frem, så en gammel fil aldrig kan vise grønt
-const EDR_HOURS = 7;      // ældre bølger og vandstand bruges ikke (samme grænse som i js/data.js)
 const ICON = { go: '🟢', edge: '🟡', nogo: '🔴' };
 const n0 = (v) => (v == null || isNaN(v) ? '–' : Math.round(v).toString());
 const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
@@ -13,12 +12,6 @@ function hourKey(epoch, tz) {
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: tz }).format(epoch * 1000);
   const hour = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(epoch * 1000);
   return `${day}-${hour}`;
-}
-
-/* Vurdering af en strækning i time i. Mangler vinden i ét af punkterne, er svaret null (aldrig grønt). */
-function assess(points, i, rules) {
-  const all = points.map(({ hourly: h }) => R.assessWind(h.wind_speed_10m[i], h.wind_gusts_10m[i], h.wind_direction_10m[i], rules));
-  return all.length && all.every(Boolean) ? all.reduce((a, b) => R.worse(a, b)) : null;
 }
 
 /* Værste nedbør i alle punkter. mm vises, når kun mængden udløser "risiko". */
@@ -32,7 +25,8 @@ function build(om, edr, cfg, now) {
   const tz = cfg.timezone, keys = ['aarhus', 'studstrup'], n = cfg.stretches.aarhus.samples.length;
   const pts = { aarhus: om.slice(0, n), studstrup: om.slice(n) };
   const clock = new Intl.DateTimeFormat('da-DK', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const fresh = (t) => (edr && Math.max(t * 1000, now) - Date.parse(edr.generated) < EDR_HOURS * 3600e3 ? edr : null);
+  /* For gamle bølger og vandstand bruges ikke (samme grænse som på hjemmesiden) */
+  const fresh = (t) => (edr && Math.max(t * 1000, now) - Date.parse(edr.generated) < cfg.edrAge.maxHours * 3600e3 ? edr : null);
   const wave = (k, t) => { const e = fresh(t), w = e && e.wam && e.wam[k], i = w ? w.t.indexOf(t) : -1; return i < 0 ? null : w.hs[i]; };
   const out = { hentet: new Date(now).toISOString() };
   const time = om[0].hourly.time, first = Math.floor(now / 3600e3) * 3600;
@@ -41,7 +35,7 @@ function build(om, edr, cfg, now) {
     if (t < first || t >= first + HOURS * 3600) return;
     const a = {}, weather = {};
     keys.forEach((k) => {
-      a[k] = assess(pts[k], i, cfg.rules);
+      a[k] = R.assessStretch(pts[k], i, cfg.rules).assess;
       const h = pts[k][1].hourly;
       const w = R.weatherAt(pts[k][1], i, cfg.rules);
       weather[k] = `${w.label}, ${n0(h.temperature_2m[i])} °C${h.is_day[i] === 0 ? ', mørkt' : ''}`;
@@ -63,4 +57,4 @@ function build(om, edr, cfg, now) {
   return out;
 }
 
-module.exports = { build, hourKey, assess, HOURS };
+module.exports = { build, hourKey, HOURS };

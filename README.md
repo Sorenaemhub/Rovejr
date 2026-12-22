@@ -15,7 +15,7 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 - Op til 1 m/s over grænsen vises som gult "grænsetilfælde". Ret `edgeMargin` til 0, hvis grænsen skal være skarp.
 - Vindstød, tåge, rimfrost og koldt vand (< 10 °C) ændrer ikke grøn/gul/rød. De kan læses i boksene for strækningerne.
 - Uge-overblikket, ugen og timestriben viser kun timer med dagslys, også dem med solopgang og solnedgang (`isLight()` i `js/rules.js`). "Rovejr-timer" tæller kun de viste timer. En mørk time kan stadig vælges på Kort og med tidslinjen på computer.
-- Hver strækning vurderes i 3 punkter; den værste del afgør farven.
+- Hver strækning vurderes i 3 punkter; den værste del afgør farven. Mangler vinden i ét af punkterne, vurderes strækningen ikke (`assessStretch()` i `js/rules.js`, fælles for siden og Apple Watch).
 - "Bedst i dag": først laveste vindrisiko, derefter laveste bølger, derefter mest luft til vindgrænsen.
 - Vandtemperatur og vandstand (prognose og målt nu) står i boksene for strækningerne.
 - Vandstanden skrives kort: `+43 ↓ 16.00` er 43 cm over middelvande og faldende til kl. 16. ⚠️ er lavt vand, ≤ −10 cm (hold længere fra kysten). Står der kun `+5 cm`, viser prognosen ingen vending. Tidevandet i Aarhus Bugt er lille, så vandstanden styres mest af vind og lufttryk.
@@ -47,6 +47,9 @@ Hvert tidsfelt er delt i to: vind øverst (grøn, gul, rød) og sandsynlighed fo
 
 DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited og svarer ofte 429. Siden prøver derfor igen, og den kan i stedet læse et færdigt snapshot, `data/dmi-edr.json`.
 
+### Hvor gamle er data?
+"Opdateret" øverst viser, hvornår vejrprognosen sidst blev hentet. Fejler en ny hentning, vises den gamle prognose med en besked. Data hentes hvert 10. minut og straks, når siden vises igen efter mere end 10 minutter. Bølger og vandstand hentes igen, når de er over 3 timer gamle, og regnes som forældede fra 7 timer. Begge grænser står i `edrAge` i `js/config.js`.
+
 ### Hold DMI-prognoserne friske (anbefalet)
 `.github/workflows/update-dmi.yml` kører hver time og kalder `scripts/fetch-dmi-edr.js`, når `data/dmi-edr.json` er over 2,5 time gammel (siden bruger den kun, når den er under 7 timer gammel). GitHub springer de fleste planlagte kørsler over, så hver kørsel starter selv den næste efter en time. Det kræver et miljø i repoet: **Settings → Environments → New environment**, navn `vent-en-time`, **Wait timer** 60 minutter. Uden ventetiden stopper kæden af sig selv, og kun tidsplanen er tilbage. Er kæden stoppet, så start den igen med **Run workflow** under Actions. Læg projektet i et GitHub-repo og slå Pages til, så får besøgende bølger og vandstand med det samme. Uden snapshot henter hver besøgende selv, og det kan tage 30-60 sekunder (resultatet caches 3 timer i browseren).
 
@@ -69,6 +72,7 @@ På **Uge** er hver kolonne **én time** med Aarhus over Studstrup, og alle ugen
     node tests/rules.test.js
     node tests/edr.test.js
     node tests/ur.test.js
+    node tests/data.test.js
 
 ## Licens og kreditering
 DMI's data: CC BY 4.0 (kreditér DMI). Open-Meteo er gratis til ikke-kommerciel brug. Kort: © OpenStreetMap-bidragsydere – ved stor trafik bør du bruge en egen kortudbyder i stedet for `tile.openstreetmap.org`.
