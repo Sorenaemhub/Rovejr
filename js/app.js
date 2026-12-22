@@ -378,12 +378,12 @@
   const MQ = window.matchMedia('(max-width: 699px)'); // samme brudpunkt som i style.css
   const mobile = () => MQ.matches;
   const TABS = ['nu', 'kort', 'uge', 'mere'];
-  /* win = timerne på Nu, weekX = ugens vandrette placering, weekSel = den 'dag|time', ugen sidst blev stillet efter */
-  const V = { tab: 'nu', win: null, weekX: 0, weekSel: null };
+  /* x = vandret placering af ugen og timestriben, weekSel og hoursSel = den tid, de sidst blev stillet efter */
+  const V = { tab: 'nu', x: { week: 0, hours: 0 }, weekSel: null, hoursSel: null };
   function setTab() {
     const h = location.hash.slice(1), tab = TABS.includes(h) ? h : 'nu';
     if (tab === V.tab) return;
-    keepWeek();
+    keepX();
     V.tab = document.body.dataset.tab = tab;
     document.querySelectorAll('#m-tabs a').forEach((a) => {
       if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -392,11 +392,12 @@
     window.scrollTo(0, 0);
     if (tab === 'kort' && S.om) { renderMap(); sizeMap(); }
     if (tab === 'uge') openWeek();
+    if (tab === 'nu') placeHours();
   }
   function layout() { // ved start og når bredden krydser brudpunktet
     history.scrollRestoration = mobile() ? 'manual' : 'auto';
     if (!S.om) return;
-    placeWeek(); renderControls(); renderMobile(); renderMap(); sizeMap();
+    Object.keys(BOX).forEach(placeX); renderControls(); renderMobile(); renderMap(); sizeMap();
   }
   /* Tegner en liste igen og bevarer fokus på det samme felt (data-f) */
   function draw(id, html) {
@@ -447,52 +448,63 @@
     return `<button type="button" class="${i === S.sel ? 'sel' : ''}${i >= 0 && isPast(i) ? ' past' : ''}" data-i="${i}" data-f="${key}|${hour}" aria-pressed="${i === S.sel}" aria-label="${label}"${i < 0 ? ' disabled' : ''}>${pad2(hour)}` +
       st.map((s) => { const a = s && s.assess; return `<span>${windPart(mClass(a), s && !s.isDay, mSign(a) + n0(a && a.speed))}${rainPart(s && s.rain, '%', mm)}</span>`; }).join('') + '</button>';
   }
+  /* Dagens viste timer og alle dage i prognosen: [{ key, day }] */
+  const dayHours = () => { const [h0, h1] = C.dayHours; return Array.from({ length: h1 - h0 + 1 }, (_, n) => h0 + n); };
+  const allDays = () => [...new Set(S.meta.map((m) => m.key))].map((key) => ({ key, day: fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000) }));
+  /* Timestriben på Nu: alle dage efter hinanden. Datoen bliver stående, så længe dagen er i syne. */
   function renderMHours() {
-    const [h0, h1] = C.dayHours, size = 8;
-    V.win = R.hourWindow(V.win, S.meta[S.sel], h0, h1, size);
-    const cells = Array.from({ length: size }, (_, n) => hourCell(V.win.key, V.win.start + n));
-    const first = hourAt(V.win.key, V.win.start);
-    draw('m-hours', `<div class="m-row"><h3>${first < 0 ? '' : fDay.format(S.hours[first] * 1000)}</h3><span class="m-mute">Aarhus over Studstrup · m/s og nedbør</span></div><div class="m-strip">${cells.join('')}</div>`);
+    const hours = dayHours();
+    const days = allDays().map(({ key, day }) => `<div class="m-sday"><h3>${day}</h3><div class="m-cells">${hours.map((h) => hourCell(key, h, day)).join('')}</div></div>`).join('');
+    keepX();
+    draw('m-hours', `<div class="m-row"><span class="m-mute">Aarhus over Studstrup · m/s og nedbør</span><button type="button" class="nowbtn m-now" data-f="nu">Nu</button></div><div class="m-strip">${days}</div>`);
+    placeHours();
+  }
+  /* Striben flytter sig kun, når den valgte tid (eller prognosens første time) er ændret og timen ikke er helt synlig, eller ved force. */
+  function placeHours(force) {
+    const box = scrollBox('hours'); if (!box) return;
+    const id = `${S.hours[0]}|${S.hours[S.sel]}`, first = !V.hoursSel;
+    placeX('hours');
+    if (id === V.hoursSel && !force) return;
+    V.hoursSel = id;
+    const [h0, h1] = C.dayHours, shown = S.meta.map((m, i) => i).filter((i) => S.meta[i].hour >= h0 && S.meta[i].hour <= h1);
+    const next = shown.find((i) => i >= S.sel), cell = box.querySelector(`[data-i="${next == null ? shown[shown.length - 1] : next}"]`);
+    const c = cell.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (force || first || c.left < b.left - 1 || c.right > b.right + 1) box.scrollLeft += c.left - b.left;
+    V.x.hours = box.scrollLeft;
   }
   /* Ugen: én række pr. dag. Alle dage ligger i samme felt (.m-scroll), så de ruller sammen til siden. */
   function renderMWeek() {
-    const [h0, h1] = C.dayHours, hours = Array.from({ length: h1 - h0 + 1 }, (_, n) => h0 + n);
+    const hours = dayHours();
     const names = `<div class="m-names" aria-hidden="true">${KEYS.map((k) => `<span>${C.stretches[k].short}</span>`).join('')}</div>`;
-    const days = [...new Set(S.meta.map((m) => m.key))].map((key) => {
-      const day = fDay.format(S.hours[S.meta.findIndex((m) => m.key === key)] * 1000);
-      return `<div class="m-day" data-day="${key}"><h3>${day}</h3><div class="m-hrow">${names}${hours.map((h) => hourCell(key, h, day, true)).join('')}</div></div>`;
-    }).join('');
-    keepWeek(); // lige før tegningen, for scroll-hændelsen kan være på vej
+    const days = allDays().map(({ key, day }) =>
+      `<div class="m-day" data-day="${key}"><h3>${day}</h3><div class="m-hrow">${names}${hours.map((h) => hourCell(key, h, day, true)).join('')}</div></div>`).join('');
+    keepX(); // lige før tegningen, for scroll-hændelsen kan være på vej
     draw('m-week', `<p class="m-mute">Hvert felt viser <b>vind</b> i m/s og <b>nedbør</b>: sandsynlighed i % og mængde i mm på en time. Rul til siden for at se flere timer, og tryk på en time for at vælge den.</p>
       <div class="m-box"><div class="m-scroll">${days}</div></div>
       <p class="m-mute"><b>Vind:</b> ! = grænsetilfælde, ✕ = ikke rovejr, skraveret = mørkt.<br><b>Nedbør:</b> ${RAIN_KEYS()} ${rainKey('none', '–')} mangler.</p>`);
-    if (V.weekSel) placeWeek(); else openWeek();
+    if (V.weekSel) placeX('week'); else openWeek();
   }
   /* Et nyt eller skjult felt har glemt sin placering. Sæt den gemte igen. */
-  function placeWeek() {
-    const box = document.querySelector('.m-scroll');
-    if (box && box.offsetWidth) box.scrollLeft = V.weekX;
-  }
-  function keepWeek() {
-    const box = document.querySelector('.m-scroll');
-    if (box && box.offsetWidth) V.weekX = box.scrollLeft;
-  }
+  const BOX = { week: '.m-scroll', hours: '.m-strip' };
+  function scrollBox(k) { const box = document.querySelector(BOX[k]); return box && box.offsetWidth ? box : null; }
+  function placeX(k) { const box = scrollBox(k); if (box) box.scrollLeft = V.x[k]; }
+  function keepX() { Object.keys(BOX).forEach((k) => { const box = scrollBox(k); if (box) V.x[k] = box.scrollLeft; }); }
   /* Tastatur: browseren lader et felt, der kun lige kan ses, stå halvt skjult. Rul det helt frem. */
   function showFocus(e) {
-    const c = e.target, box = c.closest('.m-scroll'); if (!box || !c.matches(':focus-visible')) return;
+    const c = e.target, box = c.closest('.m-scroll, .m-strip'); if (!box || !c.matches(':focus-visible')) return;
     const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(), names = c.parentNode.querySelector('.m-names');
     const left = names ? names.getBoundingClientRect().right : b.left;
     if (r.left < left) box.scrollLeft += r.left - left; else if (r.right > b.right) box.scrollLeft += r.right - b.right;
   }
   /* Uge åbnes: den valgte time stilles forrest, hvis den er ændret siden sidst, og den valgte dag rulles frem. */
   function openWeek() {
-    const box = document.querySelector('.m-scroll'); if (!box || !box.offsetWidth) return;
+    const box = scrollBox('week'); if (!box) return;
     const m = S.meta[S.sel], id = `${m.key}|${m.hour}`, day = box.querySelector(`[data-day="${m.key}"]`);
-    placeWeek();
+    placeX('week');
     if (id !== V.weekSel) {
       const [h0, h1] = C.dayHours, cell = day.querySelector(`[data-f="${m.key}|${Math.max(h0, Math.min(m.hour, h1))}"]`);
       box.scrollLeft += cell.getBoundingClientRect().left - day.querySelector('.m-names').getBoundingClientRect().right;
-      V.weekSel = id; V.weekX = box.scrollLeft;
+      V.weekSel = id; V.x.week = box.scrollLeft;
     }
     const r = day.getBoundingClientRect(), over = r.bottom + 8 - $('m-tabs').getBoundingClientRect().top;
     if (over > 0) window.scrollBy(0, Math.min(over, r.top));
@@ -502,14 +514,19 @@
     draw('m-routelist', KEYS.map((k) => `<div><b>${C.stretches[k].short}:</b> ${stretchAt(k, S.sel).pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>`).join(''));
   }
   function startMobile() {
-    $('m-hours').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
+    $('m-hours').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.i) return select(+b.dataset.i);
+      goNow(); placeHours(true);
+    });
+    $('m-hours').addEventListener('scroll', keepX, true);
     $('m-week').addEventListener('click', (e) => {
       const b = e.target.closest('[data-i]'); if (!b) return;
       select(+b.dataset.i); location.hash = 'nu'; setTab();
       const sel = document.querySelector('#m-hours .sel'); if (sel) sel.focus({ preventScroll: true });
     });
-    $('m-week').addEventListener('scroll', keepWeek, true); // true: scroll bobler ikke
-    $('m-week').addEventListener('focusin', showFocus);
+    $('m-week').addEventListener('scroll', keepX, true); // true: scroll bobler ikke
+    ['m-week', 'm-hours'].forEach((id) => $(id).addEventListener('focusin', showFocus));
     $('m-legend').onclick = () => {
       const open = document.querySelector('.mapwrap').classList.toggle('showlegend');
       $('m-legend').setAttribute('aria-expanded', open);
@@ -525,6 +542,8 @@
     S.sel = Math.max(0, Math.min(S.hours.length - 1, i)); S.selTouched = true;
     renderControls(); renderSummary(); renderMap(); markHeatSel(); renderMobile(); renderWhen();
   }
+  /* Tilbage til nu: siden følger igen med uret */
+  function goNow() { select(S.nowIdx); S.selTouched = false; }
   function renderAll() {
     if (!S.om) return;
     renderControls(); renderSummary(); renderMap(); renderHeat(); renderMobile(); renderObs(); renderStatus(); renderWhen();
@@ -569,7 +588,7 @@
     $('slider').addEventListener('input', (e) => select(+e.target.value));
     $('prev').onclick = () => select(S.sel - 1);
     $('next').onclick = () => select(S.sel + 1);
-    $('now').onclick = () => { S.selTouched = false; select(S.nowIdx); S.selTouched = false; };
+    $('now').onclick = goNow;
     $('heat').addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (b) select(+b.dataset.i); });
     load();
     setInterval(load, 10 * 60 * 1000);
