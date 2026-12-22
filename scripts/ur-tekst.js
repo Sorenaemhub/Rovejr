@@ -1,11 +1,10 @@
 /* Korte tekster til genvejen på Apple Watch: én tekst pr. time, efter samme regler som hjemmesiden.
    Ren logik uden netværk. Testes i tests/ur.test.js. */
 const R = require('../js/rules.js');
+const { n0, n1 } = R;
 
 const HOURS = 8;          // filen rækker kun 8 timer frem, så en gammel fil aldrig kan vise grønt
 const ICON = { go: '🟢', edge: '🟡', nogo: '🔴' };
-const n0 = (v) => (v == null || isNaN(v) ? '–' : Math.round(v).toString());
-const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
 
 /* Nøglen, som genvejen slår op med: "2026-12-22-11" i dansk tid */
 function hourKey(epoch, tz) {

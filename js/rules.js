@@ -3,6 +3,10 @@
   const COMPASS = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'];
   const FULL = { N: 'nord', NØ: 'nordøst', Ø: 'øst', SØ: 'sydøst', S: 'syd', SV: 'sydvest', V: 'vest', NV: 'nordvest' };
 
+  /* Tal som tekst med 0 og 1 decimal. Mangler tallet, vises – */
+  const n0 = (v) => (v == null || isNaN(v) ? '–' : Math.round(v).toString());
+  const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
+
   function compass(deg) {
     const d = ((deg % 360) + 360) % 360;
     return COMPASS[Math.round(d / 45) % 8];
@@ -140,7 +144,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, assessStretch, compareStretches, classifyWeather, weatherAt, isLight, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, n0, n1, compass, assessWind, worse, assessStretch, compareStretches, classifyWeather, weatherAt, isLight, levelClass, nextTides, waterShort, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);
