@@ -1,9 +1,16 @@
 name: Opdater DMI-prognoser
 on:
   schedule:
-    # GitHub springer mange planlagte kørsler over. Derfor forsøges hver time, men der hentes kun, når filen er gammel.
+    # Reserve: GitHub springer de fleste planlagte kørsler over. Normalt starter hver kørsel selv den næste (jobbet "naeste").
+    # Der hentes kun, når filen er gammel.
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      kaede:
+        description: Startet af den forrige kørsel (hent kun, når filen er gammel)
+        type: choice
+        options: ['nej', 'ja']
+        default: 'nej'
 permissions:
   contents: write
   pages: write
@@ -24,11 +31,11 @@ jobs:
           " | tee -a "$GITHUB_OUTPUT"
       - run: node tests/rules.test.js && node tests/edr.test.js && node tests/ur.test.js
       - name: Hent fra DMI
-        if: steps.alder.outputs.hent == 'ja' || github.event_name == 'workflow_dispatch'
+        if: steps.alder.outputs.hent == 'ja' || (github.event_name == 'workflow_dispatch' && inputs.kaede != 'ja')
         run: node scripts/fetch-dmi-edr.js
       # Fejler den, skal bølger og vandstand stadig gemmes. Genvejen skriver selv "Forældet", når filen er for gammel.
       - name: Lav tekster til Apple Watch
-        if: steps.alder.outputs.hent == 'ja' || github.event_name == 'workflow_dispatch'
+        if: steps.alder.outputs.hent == 'ja' || (github.event_name == 'workflow_dispatch' && inputs.kaede != 'ja')
         continue-on-error: true
         run: node scripts/fetch-ur.js
       - name: Gem ændringer
@@ -47,3 +54,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
+  # Starter den næste kørsel om en time. Ventetiden er sat som "Wait timer" på miljøet vent-en-time
+  # (Settings → Environments), så der ikke optages en maskine imens. Stop kæden ved at annullere den ventende kørsel.
+  naeste:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment: vent-en-time
+    permissions:
+      actions: write
+    steps:
+      - name: Start næste kørsel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          nyeste=$(gh run list --workflow update-dmi.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$nyeste" != "$RUN_ID" ]; then echo "En nyere kørsel fører kæden videre."; exit 0; fi
+          start=$(gh run view "$RUN_ID" --json startedAt --jq '.startedAt | fromdateiso8601')
+          if [ $(( $(date +%s) - start )) -lt 2700 ]; then
+            echo "::warning::Der er ikke ventet. Sæt Wait timer til 60 minutter på miljøet vent-en-time. Kæden stopper her."; exit 0
+          fi
+          gh workflow run update-dmi.yml -f kaede=ja
