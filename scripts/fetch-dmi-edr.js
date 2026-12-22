@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Henter DMI's bølge- og vandstandsprognoser og gemmer dem som data/dmi-edr.json.
-   Køres af GitHub Actions hver 3. time, så besøgende ikke alle rammer DMI's rate limit. */
+   Køres af GitHub Actions ca. hver 3. time, så besøgende ikke alle rammer DMI's rate limit. */
 const fs = require('fs');
 const path = require('path');
 const cfg = require('../js/config.js');

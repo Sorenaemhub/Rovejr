@@ -1,7 +1,8 @@
 name: Opdater DMI-prognoser
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    # GitHub springer mange planlagte kørsler over. Derfor forsøges hver time, men der hentes kun, når filen er gammel.
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,8 +14,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: Er prognosen over 2,5 time gammel?
+        id: alder
+        run: |
+          node -e "
+            let timer = Infinity;
+            try { timer = (Date.now() - Date.parse(JSON.parse(require('fs').readFileSync('data/dmi-edr.json', 'utf8')).generated)) / 36e5; } catch (e) {}
+            console.log('hent=' + (timer < 2.5 ? 'nej' : 'ja'));
+          " | tee -a "$GITHUB_OUTPUT"
       - run: node tests/rules.test.js && node tests/edr.test.js
-      - run: node scripts/fetch-dmi-edr.js
+      - name: Hent fra DMI
+        if: steps.alder.outputs.hent == 'ja' || github.event_name == 'workflow_dispatch'
+        run: node scripts/fetch-dmi-edr.js
       - name: Gem ændringer
         id: gem
         run: |

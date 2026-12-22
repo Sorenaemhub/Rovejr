@@ -31,7 +31,7 @@ Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindeli
 DMI's åbne API'er kræver ikke nøgle. Forecast-EDR er dog hårdt rate-limited og svarer ofte 429. Siden prøver derfor igen, og den kan i stedet læse et færdigt snapshot, `data/dmi-edr.json`.
 
 ### Hold DMI-prognoserne friske (anbefalet)
-`.github/workflows/update-dmi.yml` kører `scripts/fetch-dmi-edr.js` hvert 3. time og committer `data/dmi-edr.json`. Læg projektet i et GitHub-repo og slå Pages til, så får besøgende bølger og vandstand med det samme. Uden snapshot henter hver besøgende selv, og det kan tage 30-60 sekunder (resultatet caches 3 timer i browseren).
+`.github/workflows/update-dmi.yml` forsøger hver time og kører `scripts/fetch-dmi-edr.js`, når `data/dmi-edr.json` er over 2,5 time gammel. GitHub springer mange planlagte kørsler over, så uden de ekstra forsøg bliver filen for gammel (siden bruger den kun, når den er under 7 timer gammel). Læg projektet i et GitHub-repo og slå Pages til, så får besøgende bølger og vandstand med det samme. Uden snapshot henter hver besøgende selv, og det kan tage 30-60 sekunder (resultatet caches 3 timer i browseren).
 
 ## Strækninger og kort
 Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenStreetMap-kystlinjen og er skematiske. `samples` er de tre punkter pr. strækning, hvor vejret hentes. `wam` skal være en koordinat på vand i DMI's bølgemodel (ca. 1,1 × 1,8 km felter).
