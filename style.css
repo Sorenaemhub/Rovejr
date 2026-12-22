@@ -1,6 +1,7 @@
 :root{--bg:#f4f7fa;--card:#fff;--ink:#14212b;--mute:#5a6b78;--line:#dbe3ea;--go:#16a34a;--edge:#d97706;--nogo:#dc2626;--none:#94a3b8;--accent:#1f6feb;--sel:#0b1f33}
 @media (prefers-color-scheme:dark){:root{--bg:#0e161d;--card:#16212b;--ink:#e6edf3;--mute:#9db0bf;--line:#273744;--go:#22c55e;--edge:#f59e0b;--nogo:#f87171;--sel:#fff}}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* Safari forstørrer ellers noget af teksten, når telefonen ligger på tværs */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .sr{position:absolute;left:-9999px}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:18px 16px 8px;max-width:1100px;margin:0 auto}
@@ -109,6 +110,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .m-wind b{font-size:1.6rem;line-height:1.15}
   .m-wind .arrow{width:22px;height:22px}
   #m-common dl{margin:0;grid-template-columns:84px 1fr;gap:1px 6px;font-size:13px;line-height:1.4}
+  #m-common dt span{white-space:nowrap}
   #m-common dd span{display:inline-block}
   .m-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
   .m-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin-top:2px}

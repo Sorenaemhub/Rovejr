@@ -419,7 +419,7 @@
     const wave = (s) => (s.wave ? `${s.wave.approx ? '~' : ''}${n2(s.wave.value)} m${s.wave.approx ? ' groft' : ''}` : NONE);
     const w = waterTexts(epoch), obs = S.sea && S.sea.latest;
     draw('m-common', `<dl><dt>Bølger</dt><dd>${both(wave)}</dd><dt>Vejr</dt><dd>${both(weatherText)}</dd><dt>Vand</dt><dd>${w.temp}</dd>
-      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName}</dt><dd>${w.tide}</dd></dl>`);
+      <dt>Vandstand</dt><dd>${w.level}${obs ? ` (målt ${cmText(obs.cm)} ${clock(obs.t)})` : ''}</dd><dt>${w.tideName.replace(' ', ' <span>')}</span></dt><dd>${w.tide}</dd></dl>`);
   }
   function renderMHours() {
     const [h0, h1] = C.dayHours, size = 8;
