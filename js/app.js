@@ -75,9 +75,7 @@
       return a;
     });
     const H = S.om[PT[key][1]].hourly;
-    const weather = R.classifyWeather({ code: H.weather_code[i], cloud: H.cloud_cover[i], vis: H.visibility[i],
-      temp: H.temperature_2m[i], rh: H.relative_humidity_2m[i], precip: H.precipitation[i], isDay: H.is_day[i] }, C.rules);
-    return { key, assess: worst, pts, weather, wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
+    return { key, assess: worst, pts, weather: R.weatherAt(S.om[PT[key][1]], i, C.rules), wave: waveAt(key, S.hours[i]), rain: R.rainAt(PT[key].map((p) => S.om[p]), i, C.rain), temp: H.temperature_2m[i], vis: H.visibility[i], isDay: !!H.is_day[i] };
   }
 
   /* ---------- vandstand ---------- */

@@ -52,8 +52,7 @@ function build(om, edr, cfg, now) {
     keys.forEach((k) => {
       a[k] = assess(pts[k], i, cfg.rules);
       const h = pts[k][1].hourly;
-      const w = R.classifyWeather({ code: h.weather_code[i], cloud: h.cloud_cover[i], vis: h.visibility[i], temp: h.temperature_2m[i],
-        rh: h.relative_humidity_2m[i], precip: h.precipitation[i], isDay: h.is_day[i] }, cfg.rules);
+      const w = R.weatherAt(pts[k][1], i, cfg.rules);
       weather[k] = `${w.label}, ${n0(h.temperature_2m[i])} °C${h.is_day[i] === 0 ? ', mørkt' : ''}`;
     });
     const cmp = R.compareStretches(...keys.map((k) => a[k] && { status: a[k].status, headroom: a[k].headroom, wave: wave(k, t) }));

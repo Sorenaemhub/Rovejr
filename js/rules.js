@@ -60,6 +60,15 @@
     return { key: 'overcast', label: 'Overskyet', icon: '☁️' };
   }
 
+  /* Vejrtype i timen fra i til i + 1. Open-Meteo skriver regn, sne og torden ved timens slutning ligesom nedbøren,
+     altså på plads i + 1. Skyer, sigt, tåge, temperatur og dagslys læses på plads i. */
+  function weatherAt({ hourly: h }, i, cfg) {
+    const now = h.weather_code[i], next = h.weather_code[i + 1], last = next == null, wet = (c) => c >= 51;
+    const code = last || (!wet(next) && !wet(now)) ? now : wet(next) ? next : null; // regn på plads i hører til timen før
+    return classifyWeather({ code, cloud: h.cloud_cover[i], vis: h.visibility[i], temp: h.temperature_2m[i], rh: h.relative_humidity_2m[i],
+      precip: h.precipitation[last ? i : i + 1], isDay: h.is_day[i] }, cfg);
+  }
+
   function levelClass(cm, cfg) {
     if (cm == null || isNaN(cm)) return null;
     if (cm <= cfg.lowCm) return { key: 'low', label: 'Lavt vand', hint: 'Hold længere fra kysten – lavt ved bådebro og strand.' };
@@ -107,7 +116,7 @@
   const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, weatherAt, levelClass, nextTides, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

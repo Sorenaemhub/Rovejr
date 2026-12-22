@@ -64,6 +64,14 @@ assert.strictEqual(W({ temp: -2, code: 73, precip: 1 }).key, 'snow');
 assert.strictEqual(W({ code: 95 }).key, 'thunder');
 assert.strictEqual(W({ cloud: null }).key, 'unknown');
 
+// Vejr i timen fra i til i + 1: regn og torden står ved timens slutning, skyerne ved dens begyndelse
+const five = (v) => Array(5).fill(v);
+const wx = { hourly: { weather_code: [3, 61, 3, 95, 3], precipitation: [0, 1, 0, 2, 0], cloud_cover: five(90), visibility: five(24000), temperature_2m: five(5), relative_humidity_2m: five(70), is_day: five(1) } };
+const before = JSON.stringify(wx);
+assert.deepStrictEqual([0, 1, 2, 3, 4].map((i) => R.weatherAt(wx, i, rules).label), ['Regn', 'Overskyet', 'Torden', 'Overskyet', 'Overskyet']);
+assert.strictEqual(JSON.stringify(wx), before);                                          // data må ikke ændres
+assert.strictEqual(R.weatherAt({ hourly: { ...wx.hourly, weather_code: [3, 3, 3, 3, 61], precipitation: [0, 0, 0, 0, 1] } }, 4, rules).label, 'Regn'); // sidste time bruger plads i
+
 // Vandstand
 const L = (cm) => R.levelClass(cm, cfg.level);
 assert.strictEqual(L(-25).key, 'low'); assert.strictEqual(L(-10).key, 'low');
