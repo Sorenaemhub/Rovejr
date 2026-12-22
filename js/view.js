@@ -1,19 +1,20 @@
 /* Egå Rovejr – tilstanden S, opslag i data og fælles tekster. Tegner ikke selv, bortset fra mærkerne med den valgte tid. */
 (function () {
   const C = window.ROVEJR_CONFIG, R = window.Rovejr, TZ = C.timezone;
+  const { n0, n1 } = R;
 
   const $ = (id) => document.getElementById(id);
   const KEYS = ['aarhus', 'studstrup'];
-  const PT = { aarhus: [0, 1, 2], studstrup: [3, 4, 5] };
+  /* Strækningernes pladser i S.om. Punkterne hentes i samme rækkefølge i js/data.js. */
+  let next = 0;
+  const PT = Object.fromEntries(KEYS.map((k) => [k, C.stretches[k].samples.map(() => next++)]));
   const COLORS = { go: '#16a34a', edge: '#d97706', nogo: '#dc2626', none: '#94a3b8' };
 
   const S = { om: null, hours: [], meta: [], marine: null, windObs: null, sea: null, edr: null, edrInfo: null,
     maps: { wam: {}, dkss: null, marine: null }, sel: 0, nowIdx: 0, selTouched: false, status: {}, loadedAt: null, triedAt: 0 };
 
   /* ---------- hjælpere ---------- */
-  const n1 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(1).replace('.', ','));
   const n2 = (v) => (v == null || isNaN(v) ? '–' : v.toFixed(2).replace('.', ','));
-  const n0 = (v) => (v == null || isNaN(v) ? '–' : Math.round(v).toString());
   const fDay = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
   const fDayLong = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
   const fHM = new Intl.DateTimeFormat('da-DK', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -81,6 +82,9 @@
       level: R.waterShort(S.edr && S.edr.dkss, epoch, C.level, fHM).replace(/Vand:? /, '') // rækken hedder allerede Vandstand
     };
   }
+  /* Vinden i strækningens punkter: "Start 2,6 · Midt 2,9 · Slut 2,5 m/s" */
+  const POINTS = ['Start', 'Midt', 'Slut'];
+  const routeText = (s) => `${s.pts.map((p, n) => `${POINTS[n]} ${n1(p && p.speed)}`).join(' · ')} m/s`;
   const weatherText = (s) => `${s.weather.icon} ${s.weather.label}, ${n0(s.temp)} °C${s.vis != null ? ', sigt ' + (s.vis >= 10000 ? '>10' : n1(s.vis / 1000)) + ' km' : ''}`;
 
   /* ---------- nedbør ---------- */
@@ -152,7 +156,7 @@
   const MQ = window.matchMedia('(max-width: 699px)'); // samme brudpunkt som i style.css
   const mobile = () => MQ.matches;
 
-  window.RovejrView = { $, KEYS, PT, COLORS, S, n1, n2, n0, fDay, fDayLong, fHM, arrowSvg, waterAt, stretchAt, cmText, NONE, waterTexts, weatherText,
+  window.RovejrView = { $, KEYS, PT, COLORS, S, n1, n2, n0, fDay, fDayLong, fHM, arrowSvg, waterAt, stretchAt, cmText, NONE, waterTexts, routeText, weatherText,
     pct, rainText, rainPart, windPart, RAIN_KEYS, rainKey, waterRows, overview, ICON, sameDay, clock, renderWhen, buildMeta, allDays, weekHours, pad2,
     hourAt, isPast, MQ, mobile };
 })();

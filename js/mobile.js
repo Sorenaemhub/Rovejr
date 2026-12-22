@@ -1,7 +1,7 @@
 /* Egå Rovejr – fanerne Nu, Kort, Uge og Mere på mobil. */
 (function () {
   const C = window.ROVEJR_CONFIG, R = window.Rovejr;
-  const { $, KEYS, S, n1, n2, n0, arrowSvg, stretchAt, cmText, NONE, waterTexts, weatherText, rainText, rainPart, windPart, RAIN_KEYS, rainKey,
+  const { $, KEYS, S, n1, n2, n0, arrowSvg, stretchAt, cmText, NONE, waterTexts, routeText, weatherText, rainText, rainPart, windPart, RAIN_KEYS, rainKey,
     overview, ICON, clock, allDays, weekHours, pad2, hourAt, isPast, MQ, mobile } = window.RovejrView;
   const { sizeMap, watchMap, renderMap } = window.RovejrMap;
 
@@ -134,8 +134,7 @@
     if (over > 0) window.scrollBy(0, Math.min(over, r.top));
   }
   function renderMRoute() {
-    const names = ['Start', 'Midt', 'Slut'];
-    draw('m-routelist', KEYS.map((k) => `<div><b>${C.stretches[k].short}:</b> ${stretchAt(k, S.sel).pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>`).join(''));
+    draw('m-routelist', KEYS.map((k) => `<div><b>${C.stretches[k].short}:</b> ${routeText(stretchAt(k, S.sel))}</div>`).join(''));
   }
   /* fns = funktioner fra js/app.js, der indlæses senere: { select, goNow, renderControls } */
   function startMobile(fns) {

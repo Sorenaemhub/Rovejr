@@ -1,8 +1,8 @@
 /* Egå Rovejr – strækningsbokse og uge-overblik på computer. */
 (function () {
   const C = window.ROVEJR_CONFIG, R = window.Rovejr;
-  const { $, KEYS, COLORS, S, n1, n2, n0, fDay, fHM, arrowSvg, stretchAt, weatherText, rainText, rainPart, windPart, waterRows, overview, ICON, clock,
-    allDays, weekHours, pad2, hourAt } = window.RovejrView;
+  const { $, KEYS, COLORS, S, n1, n2, n0, fDay, fHM, arrowSvg, stretchAt, routeText, weatherText, rainText, rainPart, windPart, waterRows, overview, ICON, clock,
+    allDays, weekHours, pad2, hourAt, isPast } = window.RovejrView;
 
   /* ---------- opsummering ---------- */
   function renderSummary() {
@@ -20,7 +20,6 @@
       const icon = ICON[a.status];
       const w = s.wave;
       const waveTxt = w ? `${n2(w.value)} m${w.dir != null ? ' fra ' + R.compass(w.dir) : ''} <small>(${w.src}${w.approx ? ' – grov' : ''})</small>` : 'ikke tilgængelig';
-      const names = ['Start', 'Midt', 'Slut'];
       return `<article class="card ${a.status}${k === best ? ' best' : ''}">
         <h3><span>${cfg.name}${k === best ? ' ★' : ''}</span><span class="badge ${a.status}">${icon} ${R.STATUS_TEXT[a.status]}</span></h3>
         <div class="when"></div>
@@ -33,7 +32,7 @@
           <dt>Nedbør</dt><dd>${rainText(s.rain)}</dd>
           ${waterRows(S.hours[i])}
         </dl>
-        <div class="pts">Vind langs ruten: ${s.pts.map((p, n) => `${names[n]} ${n1(p && p.speed)}`).join(' · ')} m/s</div>
+        <div class="pts">Vind langs ruten: ${routeText(s)}</div>
       </article>`;
     }).join('');
   }
@@ -54,7 +53,7 @@
           const st = a ? a.status : 'none';
           const t = S.hours[i] * 1000;
           const title = `${C.stretches[k].short} ${fDay.format(t)} kl. ${fHM.format(t)}: ` + (a ? `${R.STATUS_TEXT[st]}, ${n1(a.speed)} m/s fra ${a.dir}` + (s.wave ? `, bølger ${n2(s.wave.value)} m` : '') : 'Vind mangler') + `, nedbør: ${rainText(s.rain)}`;
-          return `<button type="button" class="cell${S.hours[i] * 1000 + 3600e3 <= Date.now() ? ' past' : ''}" data-i="${i}" title="${title}" aria-label="${title}">${windPart(st, n0(a && a.speed))}${rainPart(s.rain, '')}</button>`;
+          return `<button type="button" class="cell${isPast(i) ? ' past' : ''}" data-i="${i}" title="${title}" aria-label="${title}">${windPart(st, n0(a && a.speed))}${rainPart(s.rain, '')}</button>`;
         }).join('');
         return { k, go, cells };
       });

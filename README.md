@@ -9,6 +9,23 @@ Webside der viser aktuelt rovejr og en uges prognose fra Egå Marina – mod Aar
 
 Siden kan lægges på GitHub Pages, Netlify, Cloudflare Pages eller en almindelig webhost – bare upload alle filer.
 
+## Filerne
+Almindelige `<script>`-filer uden byggetrin. De indlæses i denne rækkefølge, og en fil bruger kun dem, der står før den.
+
+| Fil | Ansvar |
+|---|---|
+| `js/config.js` | Grænser, strækninger og adresser |
+| `js/rules.js` | Ren logik uden DOM. Bruges også af `scripts/` og testene |
+| `js/dmi-edr.js` | Bølger og vandstand fra DMI. Bruges også af `scripts/` |
+| `js/data.js` | Hentning af alle data |
+| `js/view.js` | Tilstanden `S`, opslag i data og fælles tekster |
+| `js/map.js` | Kortet og boksen på det |
+| `js/desktop.js` | Strækningsbokse og uge-overblik på computer |
+| `js/mobile.js` | Fanerne på mobil |
+| `js/app.js` | Tidsvælger, målinger, regler, datakilder, hentning og start |
+
+`js/mobile.js` skal bruge tre funktioner fra `js/app.js` og får dem med ved start: `startMobile({ select, goNow, renderControls })`.
+
 ## Rovejrsreglerne (i `js/config.js`)
 - Vind **fra havet** (NØ, Ø, SØ, S, SV): rovejr op til **5 m/s**.
 - Vind **fra land** (V, NV, N): rovejr op til **7 m/s**.
@@ -64,7 +81,7 @@ Rutelinjerne i `js/config.js` (`stretches.*.path`) er tegnet ca. 250 m fra OpenS
 Kortet viser også bølgehøjde pr. strækning (signifikant bølgehøjde, fra bølgedal til bølgetop; `waveMark` er mærkets placering på kortet) og én boks øverst til højre med vejrtype, nedbør og vandstand. Er vejret ens på de to strækninger, står det én gang, ellers vises begge. Nedbøren er den værste af de to. Vandstanden står i samme korte form som på Apple Watch (`waterShort()` i `js/rules.js`). Mangler prognosen for den aktuelle time, vises målingen fra Aarhus Havn. Tiderne for høj- og lavvande er toppe og bunde i DMI's vandstandsprognose (udsving under 3 cm ignoreres), ikke tidevandstabeller.
 
 ## Mobilvisning
-Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), **Kort** (`#kort`), **Uge** (`#uge`) og **Mere** (`#mere`). Den valgte tid er fælles for alle faner. Fra 700 punkter vises hele siden på én gang, og adressens `#…` ignoreres. Brudpunktet står to steder og skal være ens: `@media (max-width:699px)` i `style.css` og `MQ` i `js/app.js`.
+Under 700 punkters bredde vises siden som fire faner i bunden: **Nu** (`#nu`), **Kort** (`#kort`), **Uge** (`#uge`) og **Mere** (`#mere`). Den valgte tid er fælles for alle faner. Fra 700 punkter vises hele siden på én gang, og adressens `#…` ignoreres. Brudpunktet står to steder og skal være ens: `@media (max-width:699px)` i `style.css` og `MQ` i `js/view.js`.
 
 På **Nu** vælges tiden i timestriben: Den ruller til siden gennem hele ugen, et tryk vælger en time, og knappen "Nu" går tilbage til den aktuelle time. Mærket øverst viser den valgte tid og er gult, når det ikke er nu. På **Kort** vælges tiden med ◀ ▶ øverst.
 
