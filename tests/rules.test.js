@@ -78,4 +78,28 @@ assert.deepStrictEqual(N([0, 5, 10, 5, 0, -8, 0, 6, 2], 2), { high: { t: 7, cm: 
 assert.deepStrictEqual(N([0, 1, 0, 1, 0, 1, 0, 1, 0], 0), { high: null, low: null });      // støj
 assert.deepStrictEqual(N([0, 2, 4, 6, 8, 10, 12, 14, 16], 0), { high: null, low: null });  // kun stigende
 assert.deepStrictEqual(N([0, null, 10, null, 0, -8, 0, 6, 2], 0).high, { t: 2, cm: 10 });  // huller i data
+
+// Mobil: blokke på dagen
+assert.deepStrictEqual(R.dayBlocks(5, 22, 3), [[5, 7], [8, 10], [11, 13], [14, 16], [17, 19], [20, 22]]);
+assert.deepStrictEqual(R.dayBlocks(6, 10, 3), [[6, 8], [9, 10]]);          // sidste blok må være kortere
+
+// Mobil: værste time i en blok. Manglende data må aldrig blive grønt eller gult.
+const wind = (speed) => R.assessWind(speed, speed + 2, 90, rules);         // fra havet, grænse 5
+assert.strictEqual(R.worstOfHours([wind(3), wind(5.5), wind(4)]).status, 'edge');
+assert.strictEqual(R.worstOfHours([wind(3), wind(4.8), wind(4)]).speed, 4.8);
+assert.strictEqual(R.worstOfHours([wind(3), null, wind(4)]), null);
+assert.strictEqual(R.worstOfHours([wind(5.5), null, wind(4)]), null);
+assert.strictEqual(R.worstOfHours([wind(3), null, wind(8)]).status, 'nogo');
+assert.strictEqual(R.worstOfHours([null, null, null]), null);
+assert.strictEqual(R.worstOfHours([]), null);
+
+// Mobil: hvilke 8 timer vises på fanen Nu
+const win = (prev, key, hour) => R.hourWindow(prev, { key, hour }, 5, 22, 8);
+assert.deepStrictEqual(win(null, 'd1', 10), { key: 'd1', start: 10 });
+assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 17), { key: 'd1', start: 10 });  // sidste synlige time: står stille
+assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 18), { key: 'd1', start: 15 });  // uden for vinduet
+assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 9), { key: 'd1', start: 9 });
+assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd2', 12), { key: 'd2', start: 12 });  // ny dag
+assert.deepStrictEqual(win(null, 'd1', 2), { key: 'd1', start: 5 });       // før dagens første time
+assert.deepStrictEqual(win(null, 'd1', 23), { key: 'd1', start: 15 });     // efter dagens sidste time
 console.log('rules.test.js: alle tests ok');
