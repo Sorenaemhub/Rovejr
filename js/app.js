@@ -370,5 +370,5 @@
     setInterval(load, 10 * 60 * 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.__rovejr = { S, stretchAt, select }; // til fejlfinding
+  window.__rovejr = { S, stretchAt, select, renderAll }; // til fejlfinding og test
 })();
