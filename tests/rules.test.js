@@ -102,4 +102,37 @@ assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd1', 9), { key: 'd1', star
 assert.deepStrictEqual(win({ key: 'd1', start: 10 }, 'd2', 12), { key: 'd2', start: 12 });  // ny dag
 assert.deepStrictEqual(win(null, 'd1', 2), { key: 'd1', start: 5 });       // før dagens første time
 assert.deepStrictEqual(win(null, 'd1', 23), { key: 'd1', start: 15 });     // efter dagens sidste time
+// Nedbør: tørt kræver, at både sandsynlighed og mængde er kendt
+const rain = (p, mm) => { const r = R.assessRain(p, mm, cfg.rain); return r && r.status; };
+assert.strictEqual(rain(0, 0), 'dry');
+assert.strictEqual(rain(30, 0.1), 'dry');       // grænsen er "højst 30 %"
+assert.strictEqual(rain(31, 0), 'risk');
+assert.strictEqual(rain(60, 0), 'risk');
+assert.strictEqual(rain(61, 0), 'wet');
+assert.strictEqual(rain(10, 0.2), 'risk');      // DMI venter regn, selv om sandsynligheden er lav
+assert.strictEqual(rain(10, 5), 'risk');        // mængden alene giver aldrig "sandsynlig"
+assert.strictEqual(rain(null, 0), null);
+assert.strictEqual(rain(10, null), null);
+assert.strictEqual(rain(null, 0.2), 'risk');
+assert.strictEqual(rain(80, null), 'wet');
+assert.strictEqual(rain(undefined, undefined), null);
+
+// Værste nedbør. Mangler en time eller et punkt, må resultatet ikke være tørt eller "risiko".
+const rn = (p, mm = 0) => R.assessRain(p, mm, cfg.rain);
+assert.strictEqual(R.worstRain([rn(10), rn(45), rn(20)]).prob, 45);
+assert.strictEqual(R.worstRain([rn(25), rn(13, 0.3)]).status, 'risk');
+assert.strictEqual(R.worstRain([rn(10), null, rn(20)]), null);
+assert.strictEqual(R.worstRain([rn(45), null]), null);
+assert.strictEqual(R.worstRain([null, rn(80)]).status, 'wet');
+assert.strictEqual(R.worstRain([]), null);
+
+// Tallene gælder timen FØR klokkeslættet: timen kl. 10-11 står ved kl. 11
+const pt = (prob, mm) => ({ hourly: { precipitation_probability: prob, precipitation: mm } });
+assert.strictEqual(R.rainAt([pt([90, 5, 70], [0, 0, 0])], 0, cfg.rain).prob, 5);
+assert.strictEqual(R.rainAt([pt([90, 5, 70], [0, 0, 0])], 1, cfg.rain).status, 'wet');
+assert.strictEqual(R.rainAt([pt([90, 5, 70], [0, 0, 0])], 2, cfg.rain), null);          // efter prognosens sidste time
+assert.strictEqual(R.rainAt([pt([0, 5], [0, 0]), pt([0, 40], [0, 0])], 0, cfg.rain).prob, 40);   // værste punkt
+assert.strictEqual(R.rainAt([pt([0, 5], [0, 0]), pt([0, null], [0, 0])], 0, cfg.rain), null);
+assert.strictEqual(R.rainAt([{ hourly: {} }], 0, cfg.rain), null);
+
 console.log('rules.test.js: alle tests ok');

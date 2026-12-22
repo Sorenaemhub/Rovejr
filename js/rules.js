@@ -103,9 +103,30 @@
     return { key: sel.key, start: Math.max(h0, Math.min(sel.hour, h1 - size + 1)) };
   }
 
+  /* Nedbør: 'dry' kræver, at både sandsynlighed og mængde er kendt. null = ved ikke. */
+  const num = (v) => typeof v === 'number' && !isNaN(v);
+  function assessRain(prob, mm, cfg) {
+    const p = num(prob) ? prob : null, m = num(mm) ? mm : null;
+    const status = p > cfg.wetPct ? 'wet' : p > cfg.riskPct || m >= cfg.riskMm ? 'risk' : p != null && m != null ? 'dry' : null;
+    return status && { status, prob: p, mm: m };
+  }
+
+  /* Værste nedbør. Mangler noget, er svaret kun kendt, hvis resten allerede er 'wet'. */
+  const WET = { dry: 0, risk: 1, wet: 2 };
+  function worstRain(list) {
+    const w = list.reduce((a, b) => (!a || (b && (WET[b.status] - WET[a.status] || b.prob - a.prob || b.mm - a.mm) > 0) ? b : a), null);
+    return w && (w.status === 'wet' || list.every(Boolean)) ? w : null;
+  }
+
+  /* Nedbør i timen fra i til i + 1. Open-Meteo skriver den ved timens slutning, altså på plads i + 1. */
+  function rainAt(points, i, cfg) {
+    return worstRain(points.map(({ hourly: h }) => assessRain((h.precipitation_probability || [])[i + 1], (h.precipitation || [])[i + 1], cfg)));
+  }
+
+  const RAIN_TEXT = { dry: 'Tørt', risk: 'Risiko', wet: 'Sandsynlig' };
   const STATUS_TEXT = { go: 'Rovejr', edge: 'Grænsetilfælde', nogo: 'Ikke rovejr' };
 
-  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, dayBlocks, worstOfHours, hourWindow, STATUS_TEXT };
+  const api = { COMPASS, FULL, compass, assessWind, worse, compareStretches, classifyWeather, levelClass, nextTides, dayBlocks, worstOfHours, hourWindow, assessRain, worstRain, rainAt, RAIN_TEXT, STATUS_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rovejr = api;
 })(typeof self !== 'undefined' ? self : this);

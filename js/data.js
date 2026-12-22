@@ -19,7 +19,7 @@
   async function openMeteo() {
     const pts = allSamples();
     const hourly = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'weather_code', 'cloud_cover', 'visibility',
-      'temperature_2m', 'relative_humidity_2m', 'precipitation', 'is_day'].join(',');
+      'temperature_2m', 'relative_humidity_2m', 'precipitation', 'precipitation_probability', 'is_day'].join(',');
     const url = `${C.urls.openMeteo}?latitude=${pts.map((p) => p[0]).join(',')}&longitude=${pts.map((p) => p[1]).join(',')}` +
       `&hourly=${hourly}&models=dmi_seamless&wind_speed_unit=ms&timeformat=unixtime&timezone=${encodeURIComponent(C.timezone)}&forecast_days=7`;
     const j = await fetchJson(url);
