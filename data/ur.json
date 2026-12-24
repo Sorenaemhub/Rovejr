@@ -1,11 +1,11 @@
 {
- "hentet": "2026-12-24T20:00:02.762Z",
- "2026-12-24-21": "★ Aarhus\n🟢 Aarhus\n2,3 m/s V (4,2)\n🟢 Studstrup\n1,0 m/s SV (3,0)\nVand +59 ↑ 23.00\n💧0 % · Hentet 21.00\nAarhus: Overskyet, 7 °C, mørkt\nStudstrup: Overskyet, 6 °C, mørkt",
- "2026-12-24-22": "★ Studstrup\n🟢 Aarhus\n1,7 m/s SV (3,8)\n🟢 Studstrup\n1,4 m/s SV (2,0)\nVand +65 ↑ 23.00\n💧0 % · Hentet 21.00\nAarhus: Overskyet, 7 °C, mørkt\nStudstrup: Overskyet, 6 °C, mørkt",
- "2026-12-24-23": "Næsten ens forhold\n🟢 Aarhus\n2,4 m/s V (4,2)\n🟢 Studstrup\n2,7 m/s V (4,5)\nVand +67 ↓ 06.00\n💧0 % · Hentet 21.00\nAarhus: Overskyet, 7 °C, mørkt\nStudstrup: Overskyet, 6 °C, mørkt",
- "2026-12-25-00": "Næsten ens forhold\n🟢 Aarhus\n2,0 m/s V (4,1)\n🟢 Studstrup\n2,3 m/s V (4,5)\nVand +59 ↓ 06.00\n💧2 % · Hentet 21.00\nOverskyet, 6 °C, mørkt",
- "2026-12-25-01": "★ Studstrup\n🟢 Aarhus\n2,5 m/s SV (4,3)\n🟢 Studstrup\n2,1 m/s V (3,7)\nVand +49 ↓ 06.00\n💧7 % · Hentet 21.00\nOverskyet, 6 °C, mørkt",
- "2026-12-25-02": "★ Studstrup\n🟢 Aarhus\n2,0 m/s SV (4,4)\n🟢 Studstrup\n1,3 m/s SØ (2,1)\nVand +39 ↓ 06.00\n💧13 % · Hentet 21.00\nOverskyet, 6 °C, mørkt",
- "2026-12-25-03": "Næsten ens forhold\n🟢 Aarhus\n1,9 m/s SØ (2,7)\n🟢 Studstrup\n1,7 m/s SØ (2,4)\nVand +25 ↓ 06.00\n💧18 % · Hentet 21.00\nRegn, 6 °C, mørkt",
- "2026-12-25-04": "★ Studstrup\n🟢 Aarhus\n2,8 m/s S (4,4)\n🟢 Studstrup\n2,3 m/s S (3,7)\nVand: mangler\n💧0,2 mm · Hentet 21.00\nRegn, 6 °C, mørkt"
+ "hentet": "2026-12-24T23:02:04.714Z",
+ "2026-12-25-00": "Næsten ens forhold\n🟢 Aarhus\n1,9 m/s V (4,0)\n🟢 Studstrup\n2,0 m/s V (4,3)\nVand +60 ↓ 06.00\n💧2 % · Hentet 00.02\nOverskyet, 6 °C, mørkt",
+ "2026-12-25-01": "★ Studstrup\n🟢 Aarhus\n2,3 m/s SV (3,8)\n🟢 Studstrup\n1,3 m/s S (2,0)\nVand +49 ↓ 06.00\n💧7 % · Hentet 00.02\nOverskyet, 6 °C, mørkt",
+ "2026-12-25-02": "Næsten ens forhold\n🟢 Aarhus\n1,8 m/s SV (4,3)\n🟢 Studstrup\n1,6 m/s S (2,2)\nVand +39 ↓ 06.00\n💧13 % · Hentet 00.02\nDelvist skyet, 6 °C, mørkt",
+ "2026-12-25-03": "Næsten ens forhold\n🟢 Aarhus\n1,6 m/s S (3,0)\n🟢 Studstrup\n1,6 m/s S (2,3)\nVand +25 ↓ 06.00\n💧18 % · Hentet 00.02\nAarhus: Overskyet, 6 °C, mørkt\nStudstrup: Overskyet, 5 °C, mørkt",
+ "2026-12-25-04": "★ Studstrup\n🟢 Aarhus\n2,1 m/s SØ (3,0)\n🟢 Studstrup\n1,8 m/s S (2,9)\nVand +13 ↓ 06.00\n💧21 % · Hentet 00.02\nAarhus: Regn, 6 °C, mørkt\nStudstrup: Regn, 5 °C, mørkt",
+ "2026-12-25-05": "Næsten ens forhold\n🟢 Aarhus\n3,8 m/s S (6,1)\n🟢 Studstrup\n3,7 m/s S (6,0)\nVand +8 ↓ 06.00\n💧23 % · Hentet 00.02\nTåge, 5 °C, mørkt",
+ "2026-12-25-06": "Næsten ens forhold\n🟢 Aarhus\n3,9 m/s S (6,3)\n🟢 Studstrup\n4,0 m/s S (6,8)\nVand +6 ↑ 10.00\n💧25 % · Hentet 00.02\nTåge, 6 °C, mørkt",
+ "2026-12-25-07": "Næsten ens forhold\n🟢 Aarhus\n4,5 m/s S (7,2)\n🟢 Studstrup\n4,3 m/s S (7,0)\nVand +9 ↑ 10.00\n💧30 % · Hentet 00.02\nTåge, 6 °C, mørkt"
 }
