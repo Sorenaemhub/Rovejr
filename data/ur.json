@@ -1,11 +1,11 @@
 {
- "hentet": "2026-12-31T03:42:44.363Z",
- "2026-12-31-04": "★ Aarhus\n🟢 Aarhus\n4,1 m/s S (6,7)\n🟢 Studstrup\n4,4 m/s S (7,3)\nVand +48 ↑ 06.00\n💧1 % · Hentet 04.42\nAarhus: Tåge, 4 °C, mørkt\nStudstrup: Overskyet, 5 °C, mørkt",
- "2026-12-31-05": "★ Aarhus\n🟢 Aarhus\n2,8 m/s S (7,2)\n🟢 Studstrup\n2,6 m/s S (8,4) ⚠️\nVand +48 ↑ 06.00\n💧0 % · Hentet 04.42\nAarhus: Overskyet, 5 °C, mørkt\nStudstrup: Tåge, 5 °C, mørkt",
- "2026-12-31-06": "★ Aarhus\n🟢 Aarhus\n4,6 m/s S (7,4)\n🟢 Studstrup\n4,7 m/s S (7,9)\nVand +52 ↓ 10.00\n💧2 % · Hentet 04.42\nOverskyet, 5 °C, mørkt",
- "2026-12-31-07": "★ Aarhus\n🟢 Aarhus\n2,7 m/s S (7,7)\n🟢 Studstrup\n2,6 m/s S (8,7) ⚠️\nVand +48 ↓ 10.00\n💧9 % · Hentet 04.42\nOverskyet, 5 °C, mørkt",
- "2026-12-31-08": "★ Aarhus\n🟡 Aarhus\n5,8 m/s S (9,3) ⚠️\n🔴 Studstrup\n6,1 m/s S (9,9) ⚠️\nVand +38 ↓ 10.00\n💧18 % · Hentet 04.42\nOverskyet, 5 °C, mørkt",
- "2026-12-31-09": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n6,4 m/s S (10,1) ⚠️\n🔴 Studstrup\n6,5 m/s S (10,5) ⚠️\nVand +28 ↓ 10.00\n💧31 % · Hentet 04.42\nOverskyet, 5 °C",
- "2026-12-31-10": "★ Aarhus\n🟡 Aarhus\n5,6 m/s S (10,5) ⚠️\n🔴 Studstrup\n6,1 m/s S (11,2) ⚠️\nVand +23 ↑ 17.00\n💧50 % · Hentet 04.42\nOverskyet, 5 °C",
- "2026-12-31-11": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n7,6 m/s S (12,0) ⚠️\n🔴 Studstrup\n7,4 m/s S (11,9) ⚠️\nVand +23 ↑ 17.00\n💧72 % · Hentet 04.42\nOverskyet, 5 °C"
+ "hentet": "2026-12-31T06:26:22.870Z",
+ "2026-12-31-07": "★ Aarhus\n🟢 Aarhus\n2,3 m/s S (7,4)\n🟢 Studstrup\n2,5 m/s S (8,4) ⚠️\nVand +48 ↓ 10.00\n💧9 % · Hentet 07.26\nOverskyet, 5 °C, mørkt",
+ "2026-12-31-08": "★ Aarhus\n🟡 Aarhus\n5,4 m/s S (9,2) ⚠️\n🔴 Studstrup\n6,2 m/s S (10,2) ⚠️\nVand +38 ↓ 10.00\n💧18 % · Hentet 07.26\nOverskyet, 5 °C, mørkt",
+ "2026-12-31-09": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n6,1 m/s S (9,7) ⚠️\n🔴 Studstrup\n6,4 m/s S (10,4) ⚠️\nVand +28 ↓ 10.00\n💧31 % · Hentet 07.26\nOverskyet, 5 °C",
+ "2026-12-31-10": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n6,2 m/s S (10,9) ⚠️\n🔴 Studstrup\n6,9 m/s S (11,9) ⚠️\nVand +23 ↑ 17.00\n💧50 % · Hentet 07.26\nOverskyet, 5 °C",
+ "2026-12-31-11": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n6,7 m/s S (10,7) ⚠️\n🔴 Studstrup\n6,7 m/s S (11,2) ⚠️\nVand +23 ↑ 17.00\n💧72 % · Hentet 07.26\nAarhus: Delvist skyet, 5 °C\nStudstrup: Overskyet, 5 °C",
+ "2026-12-31-12": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n7,3 m/s S (12,1) ⚠️\n🔴 Studstrup\n8,1 m/s S (13,6) ⚠️\nVand +25 ↑ 17.00\n💧86 % · Hentet 07.26\nOverskyet, 5 °C",
+ "2026-12-31-13": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n7,5 m/s S (12,2) ⚠️\n🔴 Studstrup\n7,7 m/s S (13,4) ⚠️\nVand +27 ↑ 17.00\n💧89 % · Hentet 07.26\nRegn, 5 °C",
+ "2026-12-31-14": "Ikke rovejr nogen af stederne\n🔴 Aarhus\n8,3 m/s S (13,4) ⚠️\n🔴 Studstrup\n9,2 m/s S (14,8) ⚠️\nVand +31 ↑ 17.00\n💧84 % · Hentet 07.26\nRegn, 5 °C"
 }
