@@ -1,11 +1,11 @@
 {
- "hentet": "2027-01-02T12:52:27.640Z",
- "2027-01-02-13": "Næsten ens forhold\n🟢 Aarhus\n1,7 m/s NV (2,9)\n🟢 Studstrup\n1,7 m/s NV (3,1)\nVand +37 ↑ 18.00\n💧0 % · Hentet 13.52\nOverskyet, 3 °C",
- "2027-01-02-14": "Næsten ens forhold\n🟢 Aarhus\n2,0 m/s NV (3,4)\n🟢 Studstrup\n2,2 m/s NV (3,7)\nVand +36 ↑ 18.00\n💧0 % · Hentet 13.52\nOverskyet, 3 °C",
- "2027-01-02-15": "Næsten ens forhold\n🟢 Aarhus\n1,4 m/s NV (3,4)\n🟢 Studstrup\n1,6 m/s NV (3,8)\nVand +41 ↑ 18.00\n💧0 % · Hentet 13.52\nAarhus: Overskyet, 3 °C\nStudstrup: Overskyet, 2 °C",
- "2027-01-02-16": "Næsten ens forhold\n🟢 Aarhus\n0,9 m/s V (2,0)\n🟢 Studstrup\n1,1 m/s NV (2,4)\nVand +53 ↑ 18.00\n💧0 % · Hentet 13.52\nAarhus: Overskyet, 2 °C, mørkt\nStudstrup: Overskyet, 1 °C, mørkt",
- "2027-01-02-17": "Næsten ens forhold\n🟢 Aarhus\n0,8 m/s N (1,0)\n🟢 Studstrup\n1,0 m/s NV (1,3)\nVand +66 ↑ 18.00\n💧1 % · Hentet 13.52\nOverskyet, 1 °C, mørkt",
- "2027-01-02-18": "★ Studstrup\n🟢 Aarhus\n1,0 m/s NØ (1,1)\n🟢 Studstrup\n0,7 m/s NV (1,2)\nVand +71 ↓ 03.00\n💧2 % · Hentet 13.52\nOverskyet, 1 °C, mørkt",
- "2027-01-02-19": "Næsten ens forhold\n🟢 Aarhus\n0,9 m/s NV (1,5)\n🟢 Studstrup\n0,8 m/s NV (1,2)\nVand +69 ↓ 03.00\n💧4 % · Hentet 13.52\nAarhus: Klart, 1 °C, mørkt\nStudstrup: Rimfrost, 0 °C, mørkt",
- "2027-01-02-20": "Næsten ens forhold\n🟢 Aarhus\n0,8 m/s N (1,0)\n🟢 Studstrup\n0,5 m/s NV (0,8)\nVand +64 ↓ 03.00\n💧7 % · Hentet 13.52\nAarhus: Klart, 0 °C, mørkt\nStudstrup: Rimfrost, 0 °C, mørkt"
+ "hentet": "2027-01-02T15:23:03.711Z",
+ "2027-01-02-16": "Næsten ens forhold\n🟢 Aarhus\n1,1 m/s V (2,3)\n🟢 Studstrup\n1,0 m/s NV (2,5)\nVand +53 ↑ 18.00\n💧0 % · Hentet 16.23\nAarhus: Overskyet, 2 °C, mørkt\nStudstrup: Overskyet, 1 °C, mørkt",
+ "2027-01-02-17": "Næsten ens forhold\n🟢 Aarhus\n0,6 m/s NØ (1,1)\n🟢 Studstrup\n0,6 m/s NØ (1,1)\nVand +66 ↑ 18.00\n💧0 % · Hentet 16.23\nDelvist skyet, 1 °C, mørkt",
+ "2027-01-02-18": "★ Studstrup\n🟢 Aarhus\n1,2 m/s NØ (1,4)\n🟢 Studstrup\n0,8 m/s NØ (0,9)\nVand +71 ↓ 03.00\n💧0 % · Hentet 16.23\nAarhus: Klart, 1 °C, mørkt\nStudstrup: Overskyet, 1 °C, mørkt",
+ "2027-01-02-19": "Næsten ens forhold\n🟢 Aarhus\n1,2 m/s SØ (1,7)\n🟢 Studstrup\n1,3 m/s SØ (1,8)\nVand +69 ↓ 03.00\n💧1 % · Hentet 16.23\nOverskyet, 2 °C, mørkt",
+ "2027-01-02-20": "★ Studstrup\n🟢 Aarhus\n2,3 m/s Ø (2,9)\n🟢 Studstrup\n1,8 m/s SØ (2,4)\nVand +64 ↓ 03.00\n💧3 % · Hentet 16.23\nAarhus: Klart, 2 °C, mørkt\nStudstrup: Overskyet, 2 °C, mørkt",
+ "2027-01-02-21": "Næsten ens forhold\n🟢 Aarhus\n2,2 m/s Ø (3,5)\n🟢 Studstrup\n2,1 m/s Ø (3,1)\nVand +55 ↓ 03.00\n💧0,2 mm · Hentet 16.23\nAarhus: Overskyet, 2 °C, mørkt\nStudstrup: Delvist skyet, 2 °C, mørkt",
+ "2027-01-02-22": "★ Studstrup\n🟢 Aarhus\n1,4 m/s N (2,3)\n🟢 Studstrup\n0,8 m/s NV (2,8)\nVand +40 ↓ 03.00\n💧0,4 mm · Hentet 16.23\nRegn, 1 °C, mørkt",
+ "2027-01-02-23": "★ Studstrup\n🟢 Aarhus\n1,7 m/s NØ (2,2)\n🟢 Studstrup\n0,8 m/s N (1,1)\nVand +20 ↓ 03.00\n💧2 % · Hentet 16.23\nAarhus: Overskyet, 2 °C, mørkt\nStudstrup: Regn, 2 °C, mørkt"
 }
